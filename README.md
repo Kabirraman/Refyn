@@ -1,0 +1,41 @@
+# Refyn
+
+Refyn imports allowlisted public GitHub repositories, indexes Python, JavaScript, TypeScript and TSX, Java and C++, and prepares Python 3.12 migration candidates with Gemini and LangGraph. The web console shows original source, scanner findings, migration plans, candidate diffs and verification evidence.
+
+## Windows local development
+
+Install Git, Python 3.12 or newer, and Node.js 20.9 or newer. In a VS Code Command Prompt terminal opened at the repository root, run:
+
+~~~bat
+setup.bat
+start.bat
+~~~
+
+Setup checks dependencies, preserves existing .env settings and credentials, and applies migrations. A fresh checkout defaults to SQLite. An existing Supabase URL stays in use. Session-pooler URLs are suitable for local development when a direct PostgreSQL host is unreachable. start.bat checks the configured database, applies pending migrations, starts the API, worker and frontend, and opens [the local console](http://localhost:3000) once they are ready.
+
+| Command | Purpose |
+|---|---|
+| stop.bat | Stop the API, worker and frontend owned by the launcher |
+| restart.bat | Restart the tracked services and recheck readiness |
+| status.bat | Show API, frontend, worker, database, Gemini configuration and verification status |
+| token.bat | Copy the setup-generated operator token from Windows user-encrypted storage |
+
+Run token.bat under the Windows account that provisioned the token, then paste into **Access token** on the first visit. The browser keeps an eight-hour HttpOnly session. Use **Disconnect** to clear it. Clear the clipboard after pasting if it is shared or synced. Existing externally provisioned tokens still work.
+
+Import https://github.com/pypa/sampleproject, or enter another public GitHub repository and check **Approve this repository for static analysis only**. Approval is stored per operator. It permits repository import and analysis. Runtime execution requires its own runner policy and exact review.
+
+Set GEMINI_API_KEY privately in .env and run restart.bat for live modernization. Static analysis works without it. Runtime verification defaults to pending. SQLite supports one worker.
+
+Startup logs are under .refyn-local. Free ports 8000 and 3000 before starting, including services previously launched individually. start.bat refuses occupied ports. For foreground debugging, use .\start.ps1 Api, .\start.ps1 Worker, and .\start.ps1 Frontend in separate PowerShell terminals after migration. PowerShell users can invoke CMD wrappers with .\start.bat.
+
+## Verification and deployment
+
+The default execution mode leaves runtime verification pending. A trusted local run requires operator review of the exact project, candidate and test bundle. Production ZIP export requires sandbox evidence and approval of the exact revision.
+
+Windows can connect to a dedicated Codespaces Docker runner through a private GitHub CLI tunnel. Request verification on the saved revision to reuse the frozen tests and skip Gemini. Compose defaults to pending runtime verification. See [Codespaces and remote verification](docs/CODESPACES.md#connect-a-windows-app-to-the-codespaces-runner) for setup and testing.
+
+For batch verification with GitHub Actions, use the [saved-revision runtime release guide](docs/RUNTIME_RELEASE.md). It covers preparing the exact reviewed inputs, downloading signed runtime evidence, resuming the existing Windows job and releasing its approved ZIP.
+
+The Benchmarks page shows the recorded 22-fixture comparison and lets you download the raw JSON. Run `python -m benchmarks.run --max-requests 0` from the repository root to evaluate Ruff and replay any valid local provider cache without spending quota. Set a positive request budget for live Gemini calls. Runtime evidence requires exact fixture review and a restricted runner. [Benchmark methodology and commands](docs/BENCHMARKS.md) · [Recorded comparison](benchmarks/results/comparison.md).
+
+See [API and local operations](docs/API.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md) and [implementation status](IMPLEMENTATION_STATUS.md).

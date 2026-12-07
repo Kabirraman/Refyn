@@ -1,0 +1,37 @@
+{
+  "name": "refyn-console",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "lint": "eslint app",
+    "typecheck": "tsc --noEmit",
+    "build": "next build --webpack",
+    "start": "next start",
+    "predev": "node tests/copy-monaco.mjs",
+    "prebuild": "node tests/copy-monaco.mjs",
+    "prestart": "node tests/copy-monaco.mjs"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.88.0",
+    "monaco-editor": "^0.58.0",
+    "next": "^16",
+    "react": "^19",
+    "react-dom": "^19",
+    "recharts": "^3.11.3",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "^16",
+    "typescript": "~5.9.3"
+  }
+}

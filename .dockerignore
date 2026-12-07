@@ -1,0 +1,11 @@
+**
+!backend/
+!backend/**
+!alembic.ini
+**/__pycache__
+
+!benchmarks/
+!benchmarks/results/
+!benchmarks/results/raw.json
+!runner/
+!runner/**

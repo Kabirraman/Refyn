@@ -1,0 +1,57 @@
+name: Console and database checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  console:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python -m pip install -r backend/requirements.txt -r benchmarks/requirements.txt
+      - run: python -m ruff check backend tests benchmarks/run.py benchmarks/probe.py
+      - run: python -m bandit -q -r backend
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          node --test tests/check-upstream.mjs
+          npm run build
+          npx playwright install --with-deps chromium
+      - run: |
+          python -m tests.browser_fixture &
+          api_pid=$!
+          cd frontend
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$web_pid" || true' EXIT
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/api/v1/health/ready
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:3000/
+          npx playwright test --workers=1
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_DB: refyn_ci
+          POSTGRES_PASSWORD: ephemeral_ci_fixture
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:ephemeral_ci_fixture@127.0.0.1:5432/refyn_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r backend/requirements.txt
+      - run: python -m alembic upgrade head
+      - run: python -m alembic current

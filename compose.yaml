@@ -1,0 +1,73 @@
+# Untested preparation for the deferred Docker phase.
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment: &backend-env
+    DATABASE_URL: ${REFYN_COMPOSE_DATABASE_URL:?Set the PostgreSQL service URL}
+    WORKSPACE_ROOT: /workspace
+    REFYN_APPROVED_REPOS: ${REFYN_APPROVED_REPOS:-}
+    REFYN_EXECUTION_BACKEND: pending
+  volumes:
+    - workspace:/workspace
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: refyn
+      POSTGRES_DB: refyn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a database password}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U refyn -d refyn"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      REFYN_TOKEN_OWNERS: ${REFYN_TOKEN_OWNERS:?Set operator token digests}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=2).close()"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+  worker:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-120}
+      LLM_MAX_ATTEMPTS: ${LLM_MAX_ATTEMPTS:-3}
+      LLM_MAX_BACKOFF: ${LLM_MAX_BACKOFF:-30}
+      GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-}
+      GEMINI_FALLBACK_TESTED: ${GEMINI_FALLBACK_TESTED:-0}
+    command: ["python", "-m", "backend.refyn.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  frontend:
+    build: ./frontend
+    # Keep the existing loopback-only HTTP upstream policy.
+    network_mode: "service:api"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  workspace:
+  database:

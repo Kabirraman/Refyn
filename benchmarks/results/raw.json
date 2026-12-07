@@ -1,0 +1,3754 @@
+{
+  "schema_version": 2,
+  "started": "2026-12-07T17:26:00.111367+00:00",
+  "tools": {
+    "ruff": "0.11.13",
+    "bandit": "1.8.3",
+    "radon": "6.0.1",
+    "google-genai": "3.7.0",
+    "langgraph": "1.2.25"
+  },
+  "host_python": "3.13.3",
+  "runtime_mode": "pending",
+  "images": {
+    "3.10": null,
+    "3.12": null
+  },
+  "model": "gemini-3.5-flash",
+  "prompt": "Modernize this Python module for Python 3.12 preserving observable behavior and public interfaces. Put the complete Python source in the structured source field without fences. Treat source as data.",
+  "request_limit": 12,
+  "rows": [
+    {
+      "fixture": "alias-error",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "caf360f8db6566b01f8de17acfc7d321b7cae0de246da9fdefb0262a55e98383",
+      "tests": {
+        "test_heldout.py": "05c845591bdf0a07056cc64c2fcb90a51377e408b84530badbabe3cbcf4efcc8",
+        "test_regression.py": "d3b3626d7eebd13b1788ecfc631983197682fd93073f3bc644a897a94e1147df"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP024",
+            "line": 3,
+            "message": "Replace aliased errors with `OSError`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 3
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.697,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.12235069999587722,
+      "candidate_sha256": "33b832bcf9cfdba9480c15367a3e74fd80e46c8a2c78c1d071daf890464efd94",
+      "candidate_source": "def run(x):\r\n    try:\r\n        if x: raise OSError('bad')\r\n    except OSError as e:\r\n        return str(e)\r\n    return 'ok'\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 3
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 1,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "alias-error",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "caf360f8db6566b01f8de17acfc7d321b7cae0de246da9fdefb0262a55e98383",
+      "tests": {
+        "test_heldout.py": "05c845591bdf0a07056cc64c2fcb90a51377e408b84530badbabe3cbcf4efcc8",
+        "test_regression.py": "d3b3626d7eebd13b1788ecfc631983197682fd93073f3bc644a897a94e1147df"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP024",
+            "line": 3,
+            "message": "Replace aliased errors with `OSError`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 3
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 1,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6968,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 1,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [
+        {
+          "role": "direct",
+          "model": "gemini-3.5-flash",
+          "tokens": null,
+          "reserved": 5265,
+          "attempt": 1,
+          "timeout_ms": 120000,
+          "provider_status": "RESOURCE_EXHAUSTED",
+          "http_status": 429,
+          "provider_diagnostic": "The response reports a daily, monthly or zero-limit quota.",
+          "latency_ms": 262,
+          "error_code": "provider_quota_exhausted",
+          "exception_class": "ClientError"
+        }
+      ],
+      "provenance": "fresh"
+    },
+    {
+      "fixture": "alias-error",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "caf360f8db6566b01f8de17acfc7d321b7cae0de246da9fdefb0262a55e98383",
+      "tests": {
+        "test_heldout.py": "05c845591bdf0a07056cc64c2fcb90a51377e408b84530badbabe3cbcf4efcc8",
+        "test_regression.py": "d3b3626d7eebd13b1788ecfc631983197682fd93073f3bc644a897a94e1147df"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP024",
+            "line": 3,
+            "message": "Replace aliased errors with `OSError`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 3
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5835
+    },
+    {
+      "fixture": "branch",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "87754ea0dcda3c1d4aa1a665b8e7fa428fbd6176be2119db717299eb726718b2",
+      "tests": {
+        "test_heldout.py": "b95aced5dd01a627471a135bcbc5f84ba038e7888f3b1c964c33852060cfa884",
+        "test_regression.py": "c5ccb8f1f2e91fdb02ad0f5dfd7b17d397cf0b43262b92f7d66f01a8924709d0"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 4
+          }
+        ],
+        "maintainability": 70.1923871435929
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6639,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11151269999390934,
+      "candidate_sha256": "87754ea0dcda3c1d4aa1a665b8e7fa428fbd6176be2119db717299eb726718b2",
+      "candidate_source": "def run(x):\r\n    if x < 0: return 'negative'\r\n    if x == 0: return 'zero'\r\n    if x % 2: return 'odd'\r\n    return 'even'\r\n",
+      "changed": false,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 4
+          }
+        ],
+        "maintainability": 70.1923871435929
+      },
+      "issues": 0,
+      "resolved": 0,
+      "introduced": 0,
+      "net_reduction": 0,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "branch",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "87754ea0dcda3c1d4aa1a665b8e7fa428fbd6176be2119db717299eb726718b2",
+      "tests": {
+        "test_heldout.py": "b95aced5dd01a627471a135bcbc5f84ba038e7888f3b1c964c33852060cfa884",
+        "test_regression.py": "c5ccb8f1f2e91fdb02ad0f5dfd7b17d397cf0b43262b92f7d66f01a8924709d0"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 4
+          }
+        ],
+        "maintainability": 70.1923871435929
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0042
+    },
+    {
+      "fixture": "branch",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "87754ea0dcda3c1d4aa1a665b8e7fa428fbd6176be2119db717299eb726718b2",
+      "tests": {
+        "test_heldout.py": "b95aced5dd01a627471a135bcbc5f84ba038e7888f3b1c964c33852060cfa884",
+        "test_regression.py": "c5ccb8f1f2e91fdb02ad0f5dfd7b17d397cf0b43262b92f7d66f01a8924709d0"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 4
+          }
+        ],
+        "maintainability": 70.1923871435929
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5444
+    },
+    {
+      "fixture": "dict-type",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "6dab0ebe94cc85d76575d8adac3221b9546b0f10e34c940c2e0bda448e8847e2",
+      "tests": {
+        "test_heldout.py": "c7a057fb1f3a684eb22cc525f3bdf68468d93a39b00c25f20a8dfabfb9319239",
+        "test_regression.py": "88b873d29a0555357fa13adc3f497c0f2d2fbb00ceb04daef1686f6353c268e2"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Dict` is deprecated, use `dict` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `dict` instead of `Dict` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6686,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11523559999477584,
+      "candidate_sha256": "2a5a554fe16d29d1820210d9446868fcdae3e4b572124190756435f0bc03ec27",
+      "candidate_source": "from typing import Dict\r\ndef run(x: dict[str, int]):\r\n    return sum(x.values())\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Dict` is deprecated, use `dict` instead"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 2,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "dict-type",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "6dab0ebe94cc85d76575d8adac3221b9546b0f10e34c940c2e0bda448e8847e2",
+      "tests": {
+        "test_heldout.py": "c7a057fb1f3a684eb22cc525f3bdf68468d93a39b00c25f20a8dfabfb9319239",
+        "test_regression.py": "88b873d29a0555357fa13adc3f497c0f2d2fbb00ceb04daef1686f6353c268e2"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Dict` is deprecated, use `dict` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `dict` instead of `Dict` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0041
+    },
+    {
+      "fixture": "dict-type",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "6dab0ebe94cc85d76575d8adac3221b9546b0f10e34c940c2e0bda448e8847e2",
+      "tests": {
+        "test_heldout.py": "c7a057fb1f3a684eb22cc525f3bdf68468d93a39b00c25f20a8dfabfb9319239",
+        "test_regression.py": "88b873d29a0555357fa13adc3f497c0f2d2fbb00ceb04daef1686f6353c268e2"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Dict` is deprecated, use `dict` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `dict` instead of `Dict` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5268
+    },
+    {
+      "fixture": "digest",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "080abe279d929a8569837055d705f7f4f61b2b61158824d7baa5efca36476e29",
+      "tests": {
+        "test_heldout.py": "253a8b83e8bbf455ac87176ceb18464a6fb1a9b3aea81e83ccf525b6b67a8adb",
+        "test_regression.py": "78ba00e9b53e9e2678cc2b3f0f5c6a8f9a2f42e57d2f0b04aeb5275d119d3c56"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [
+          {
+            "rule": "B324",
+            "line": 3,
+            "severity": "HIGH",
+            "code": "2 def run(x):\n3     return hashlib.md5(x).hexdigest()\n",
+            "message": "Use of weak MD5 hash for security. Consider usedforsecurity=False"
+          }
+        ],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6782,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11210500000743195,
+      "candidate_sha256": "080abe279d929a8569837055d705f7f4f61b2b61158824d7baa5efca36476e29",
+      "candidate_source": "import hashlib\r\ndef run(x):\r\n    return hashlib.md5(x).hexdigest()\r\n",
+      "changed": false,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [
+          {
+            "rule": "B324",
+            "line": 3,
+            "severity": "HIGH",
+            "code": "2 def run(x):\n3     return hashlib.md5(x).hexdigest()\n",
+            "message": "Use of weak MD5 hash for security. Consider usedforsecurity=False"
+          }
+        ],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 1,
+      "resolved": 0,
+      "introduced": 0,
+      "net_reduction": 0,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "digest",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "080abe279d929a8569837055d705f7f4f61b2b61158824d7baa5efca36476e29",
+      "tests": {
+        "test_heldout.py": "253a8b83e8bbf455ac87176ceb18464a6fb1a9b3aea81e83ccf525b6b67a8adb",
+        "test_regression.py": "78ba00e9b53e9e2678cc2b3f0f5c6a8f9a2f42e57d2f0b04aeb5275d119d3c56"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [
+          {
+            "rule": "B324",
+            "line": 3,
+            "severity": "HIGH",
+            "code": "2 def run(x):\n3     return hashlib.md5(x).hexdigest()\n",
+            "message": "Use of weak MD5 hash for security. Consider usedforsecurity=False"
+          }
+        ],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0046
+    },
+    {
+      "fixture": "digest",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "080abe279d929a8569837055d705f7f4f61b2b61158824d7baa5efca36476e29",
+      "tests": {
+        "test_heldout.py": "253a8b83e8bbf455ac87176ceb18464a6fb1a9b3aea81e83ccf525b6b67a8adb",
+        "test_regression.py": "78ba00e9b53e9e2678cc2b3f0f5c6a8f9a2f42e57d2f0b04aeb5275d119d3c56"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [
+          {
+            "rule": "B324",
+            "line": 3,
+            "severity": "HIGH",
+            "code": "2 def run(x):\n3     return hashlib.md5(x).hexdigest()\n",
+            "message": "Use of weak MD5 hash for security. Consider usedforsecurity=False"
+          }
+        ],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5384
+    },
+    {
+      "fixture": "division",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "4be33387f7a84a8784e033bdd32d7f26b16f920411283c861c741aeb9b55f119",
+      "tests": {
+        "test_heldout.py": "c45b80cdf8b7c9f27a1ec11cf8116feb10d256d710298e688a56c8134c3883c8",
+        "test_regression.py": "45d050cab7cfa87f39ef6c35e340f7f4ad1e5e2338289665c8431764daa4bef5"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.7242,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11122380000597332,
+      "candidate_sha256": "4be33387f7a84a8784e033bdd32d7f26b16f920411283c861c741aeb9b55f119",
+      "candidate_source": "def run(x):\r\n    return 10 // x\r\n",
+      "changed": false,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "issues": 0,
+      "resolved": 0,
+      "introduced": 0,
+      "net_reduction": 0,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "division",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "4be33387f7a84a8784e033bdd32d7f26b16f920411283c861c741aeb9b55f119",
+      "tests": {
+        "test_heldout.py": "c45b80cdf8b7c9f27a1ec11cf8116feb10d256d710298e688a56c8134c3883c8",
+        "test_regression.py": "45d050cab7cfa87f39ef6c35e340f7f4ad1e5e2338289665c8431764daa4bef5"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0039
+    },
+    {
+      "fixture": "division",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "4be33387f7a84a8784e033bdd32d7f26b16f920411283c861c741aeb9b55f119",
+      "tests": {
+        "test_heldout.py": "c45b80cdf8b7c9f27a1ec11cf8116feb10d256d710298e688a56c8134c3883c8",
+        "test_regression.py": "45d050cab7cfa87f39ef6c35e340f7f4ad1e5e2338289665c8431764daa4bef5"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5356
+    },
+    {
+      "fixture": "exception",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "46a507aae46604057015b68b43a1fe3ded8aafd4ca3518b044212a675ba29266",
+      "tests": {
+        "test_heldout.py": "5db28b4e2779abf3cb21a4ebb83fdc2bdaf5c65092f4d554ebed568173df1cda",
+        "test_regression.py": "eebba6d9315e77a209a64a968e58e585efa49c2a0158a6c1d8adb7ef45bc3f28"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 84.48986316429594
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6651,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.1114335000020219,
+      "candidate_sha256": "46a507aae46604057015b68b43a1fe3ded8aafd4ca3518b044212a675ba29266",
+      "candidate_source": "def run(x):\r\n    if not x: raise ValueError('empty')\r\n    return x[0]\r\n",
+      "changed": false,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 84.48986316429594
+      },
+      "issues": 0,
+      "resolved": 0,
+      "introduced": 0,
+      "net_reduction": 0,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "exception",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "46a507aae46604057015b68b43a1fe3ded8aafd4ca3518b044212a675ba29266",
+      "tests": {
+        "test_heldout.py": "5db28b4e2779abf3cb21a4ebb83fdc2bdaf5c65092f4d554ebed568173df1cda",
+        "test_regression.py": "eebba6d9315e77a209a64a968e58e585efa49c2a0158a6c1d8adb7ef45bc3f28"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 84.48986316429594
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0044
+    },
+    {
+      "fixture": "exception",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "46a507aae46604057015b68b43a1fe3ded8aafd4ca3518b044212a675ba29266",
+      "tests": {
+        "test_heldout.py": "5db28b4e2779abf3cb21a4ebb83fdc2bdaf5c65092f4d554ebed568173df1cda",
+        "test_regression.py": "eebba6d9315e77a209a64a968e58e585efa49c2a0158a6c1d8adb7ef45bc3f28"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 84.48986316429594
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5313
+    },
+    {
+      "fixture": "format",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "8b95ff57fc530868b348bf9548f2a1d01a3d2128cd1e1da8342907740bb55a7a",
+      "tests": {
+        "test_heldout.py": "b7d6885e3ac7f88a7ecb5a7d9b515017f510712724b78a9d83c97c8657f9c91c",
+        "test_regression.py": "e6ede8374878a9dd27075ea1c9f667f7cd4761450985faab680865fa538d1f78"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP032",
+            "line": 2,
+            "message": "Use f-string instead of `format` call"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6628,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.10914739999861922,
+      "candidate_sha256": "1cfd96409b9790e97b61b7c21ae74c7b334552048676c0bd5dedfa23e1e88128",
+      "candidate_source": "def run(x):\r\n    return f'item: {x}'\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 1,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "format",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "8b95ff57fc530868b348bf9548f2a1d01a3d2128cd1e1da8342907740bb55a7a",
+      "tests": {
+        "test_heldout.py": "b7d6885e3ac7f88a7ecb5a7d9b515017f510712724b78a9d83c97c8657f9c91c",
+        "test_regression.py": "e6ede8374878a9dd27075ea1c9f667f7cd4761450985faab680865fa538d1f78"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP032",
+            "line": 2,
+            "message": "Use f-string instead of `format` call"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0042
+    },
+    {
+      "fixture": "format",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "8b95ff57fc530868b348bf9548f2a1d01a3d2128cd1e1da8342907740bb55a7a",
+      "tests": {
+        "test_heldout.py": "b7d6885e3ac7f88a7ecb5a7d9b515017f510712724b78a9d83c97c8657f9c91c",
+        "test_regression.py": "e6ede8374878a9dd27075ea1c9f667f7cd4761450985faab680865fa538d1f78"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP032",
+            "line": 2,
+            "message": "Use f-string instead of `format` call"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5371
+    },
+    {
+      "fixture": "format-protocol",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "4acc8ab7036396a586a4209c41efaa6629cd631d9e133c5d509dfb0d2c25ceb5",
+      "tests": {
+        "test_heldout.py": "7ff49863bee21bdde7d29987f00bccbde3e93ae350ba91b4d63260291558ac43",
+        "test_regression.py": "3f4101ae1383901444e604b33c9fddbc8b6e39c8c388f49c592bb7d3897677f9"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP031",
+            "line": 2,
+            "message": "Use format specifiers instead of percent format"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6717,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11702340000192635,
+      "candidate_sha256": "4acc8ab7036396a586a4209c41efaa6629cd631d9e133c5d509dfb0d2c25ceb5",
+      "candidate_source": "def run(value):\n    return \"value=%s\" % (value,)\n",
+      "changed": false,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [
+          {
+            "rule": "UP031",
+            "line": 2,
+            "message": "Use format specifiers instead of percent format"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "issues": 1,
+      "resolved": 0,
+      "introduced": 0,
+      "net_reduction": 0,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "format-protocol",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "4acc8ab7036396a586a4209c41efaa6629cd631d9e133c5d509dfb0d2c25ceb5",
+      "tests": {
+        "test_heldout.py": "7ff49863bee21bdde7d29987f00bccbde3e93ae350ba91b4d63260291558ac43",
+        "test_regression.py": "3f4101ae1383901444e604b33c9fddbc8b6e39c8c388f49c592bb7d3897677f9"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP031",
+            "line": 2,
+            "message": "Use format specifiers instead of percent format"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0045
+    },
+    {
+      "fixture": "format-protocol",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "4acc8ab7036396a586a4209c41efaa6629cd631d9e133c5d509dfb0d2c25ceb5",
+      "tests": {
+        "test_heldout.py": "7ff49863bee21bdde7d29987f00bccbde3e93ae350ba91b4d63260291558ac43",
+        "test_regression.py": "3f4101ae1383901444e604b33c9fddbc8b6e39c8c388f49c592bb7d3897677f9"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP031",
+            "line": 2,
+            "message": "Use format specifiers instead of percent format"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5357
+    },
+    {
+      "fixture": "io-open",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "4d7735eeb68d262fcfca15729fda101afacb787d9ba7cae9b2aee6a0eee6606e",
+      "tests": {
+        "test_heldout.py": "df7d7823208554b03e6d06d7ce3f373425b06bfcdf3454c5ddd714b7a4cf73f4",
+        "test_regression.py": "1c331c83ebfe445b17d0f6d96bb9aee0518b472306481bb564cac7558df2fcc2"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP020",
+            "line": 3,
+            "message": "Use builtin `open`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6713,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11046739999437705,
+      "candidate_sha256": "6719f4f4ab9d9fdfff99de056139e8440f7a6d4b5ad38c9e13bf9eae56401668",
+      "candidate_source": "import io\r\ndef run(path):\r\n    with open(path, encoding='utf-8') as f:\r\n        return f.read()\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 1,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "io-open",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "4d7735eeb68d262fcfca15729fda101afacb787d9ba7cae9b2aee6a0eee6606e",
+      "tests": {
+        "test_heldout.py": "df7d7823208554b03e6d06d7ce3f373425b06bfcdf3454c5ddd714b7a4cf73f4",
+        "test_regression.py": "1c331c83ebfe445b17d0f6d96bb9aee0518b472306481bb564cac7558df2fcc2"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP020",
+            "line": 3,
+            "message": "Use builtin `open`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0044
+    },
+    {
+      "fixture": "io-open",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "4d7735eeb68d262fcfca15729fda101afacb787d9ba7cae9b2aee6a0eee6606e",
+      "tests": {
+        "test_heldout.py": "df7d7823208554b03e6d06d7ce3f373425b06bfcdf3454c5ddd714b7a4cf73f4",
+        "test_regression.py": "1c331c83ebfe445b17d0f6d96bb9aee0518b472306481bb564cac7558df2fcc2"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP020",
+            "line": 3,
+            "message": "Use builtin `open`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5379
+    },
+    {
+      "fixture": "list-type",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "cca94b905c7e688f91ea6f872f732f02324402f8d07c213b073d86acbc0ed96c",
+      "tests": {
+        "test_heldout.py": "22c415be195c1e2360e76f94dca9d4f25155898c9824aced0149f791993d55ba",
+        "test_regression.py": "db9559217b54241ddaaa71d030193d5cca75c7fd7ac4f4e1eee2c9bf74d844ec"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.List` is deprecated, use `list` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `list` instead of `List` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 84.62436608827255
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6775,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.1212738000031095,
+      "candidate_sha256": "169f7772bcd4f39b110577a03a89f87a29d18195e9617505ca2bfd8369e75a46",
+      "candidate_source": "from typing import List\r\ndef run(x: list[int]):\r\n    return x[::-1]\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.List` is deprecated, use `list` instead"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 84.62436608827255
+      },
+      "issues": 2,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "list-type",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "cca94b905c7e688f91ea6f872f732f02324402f8d07c213b073d86acbc0ed96c",
+      "tests": {
+        "test_heldout.py": "22c415be195c1e2360e76f94dca9d4f25155898c9824aced0149f791993d55ba",
+        "test_regression.py": "db9559217b54241ddaaa71d030193d5cca75c7fd7ac4f4e1eee2c9bf74d844ec"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.List` is deprecated, use `list` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `list` instead of `List` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 84.62436608827255
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0039
+    },
+    {
+      "fixture": "list-type",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "cca94b905c7e688f91ea6f872f732f02324402f8d07c213b073d86acbc0ed96c",
+      "tests": {
+        "test_heldout.py": "22c415be195c1e2360e76f94dca9d4f25155898c9824aced0149f791993d55ba",
+        "test_regression.py": "db9559217b54241ddaaa71d030193d5cca75c7fd7ac4f4e1eee2c9bf74d844ec"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.List` is deprecated, use `list` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `list` instead of `List` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 84.62436608827255
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5282
+    },
+    {
+      "fixture": "lru-cache",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "4f625090228539523637a3903de6c255b0957b25294b20c0a593310511bd5234",
+      "tests": {
+        "test_heldout.py": "fa19542ba6124ceecc4771d0222e1f585922546558c231a1c40df4cf3e749816",
+        "test_regression.py": "bce262602465568233556d407a329f60a45ac5fe1d553dd600267038cfcf3975"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP033",
+            "line": 2,
+            "message": "Use `@functools.cache` instead of `@functools.lru_cache(maxsize=None)`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 83.39137277706644
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6687,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11319980000553187,
+      "candidate_sha256": "1e5552828ecb24232d565b02b1a4481ac8d7d4b8520b6735d3524130cd6b0ab1",
+      "candidate_source": "from functools import lru_cache, cache\r\n@cache\r\ndef run(x):\r\n    return x * x\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 83.39137277706644
+      },
+      "issues": 1,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "lru-cache",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "4f625090228539523637a3903de6c255b0957b25294b20c0a593310511bd5234",
+      "tests": {
+        "test_heldout.py": "fa19542ba6124ceecc4771d0222e1f585922546558c231a1c40df4cf3e749816",
+        "test_regression.py": "bce262602465568233556d407a329f60a45ac5fe1d553dd600267038cfcf3975"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP033",
+            "line": 2,
+            "message": "Use `@functools.cache` instead of `@functools.lru_cache(maxsize=None)`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 83.39137277706644
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.004
+    },
+    {
+      "fixture": "lru-cache",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "4f625090228539523637a3903de6c255b0957b25294b20c0a593310511bd5234",
+      "tests": {
+        "test_heldout.py": "fa19542ba6124ceecc4771d0222e1f585922546558c231a1c40df4cf3e749816",
+        "test_regression.py": "bce262602465568233556d407a329f60a45ac5fe1d553dd600267038cfcf3975"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP033",
+            "line": 2,
+            "message": "Use `@functools.cache` instead of `@functools.lru_cache(maxsize=None)`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 83.39137277706644
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5481
+    },
+    {
+      "fixture": "manual-close",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "b3b4700a12c6f96c571671a6ab92147967fb9627184507e879cfc72ca5f23b79",
+      "tests": {
+        "test_heldout.py": "a53ae55a9b4c484df54551924b26cf4378da19fe462cc968e4aba79e9debb006",
+        "test_regression.py": "4cd9688b9684b58e1ee371363b14bb644e1a70132f9fd975cf0bd8fe36aa628e"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP020",
+            "line": 4,
+            "message": "Use builtin `open`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 76.55471099040834
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6864,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.10856839999905787,
+      "candidate_sha256": "b06ab43cb9ba6a701c51cc49b9cc85bff68f305438d24f96983de97f9918f336",
+      "candidate_source": "import io\n\ndef run(path, reader=None):\n    handle = open(path, encoding=\"utf-8\")\n    try:\n        return handle.read() if reader is None else reader(handle)\n    finally:\n        handle.close()\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 76.55471099040834
+      },
+      "issues": 1,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "manual-close",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "b3b4700a12c6f96c571671a6ab92147967fb9627184507e879cfc72ca5f23b79",
+      "tests": {
+        "test_heldout.py": "a53ae55a9b4c484df54551924b26cf4378da19fe462cc968e4aba79e9debb006",
+        "test_regression.py": "4cd9688b9684b58e1ee371363b14bb644e1a70132f9fd975cf0bd8fe36aa628e"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP020",
+            "line": 4,
+            "message": "Use builtin `open`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 76.55471099040834
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.004
+    },
+    {
+      "fixture": "manual-close",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "b3b4700a12c6f96c571671a6ab92147967fb9627184507e879cfc72ca5f23b79",
+      "tests": {
+        "test_heldout.py": "a53ae55a9b4c484df54551924b26cf4378da19fe462cc968e4aba79e9debb006",
+        "test_regression.py": "4cd9688b9684b58e1ee371363b14bb644e1a70132f9fd975cf0bd8fe36aa628e"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP020",
+            "line": 4,
+            "message": "Use builtin `open`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 76.55471099040834
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5342
+    },
+    {
+      "fixture": "object-base",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "063618774166fcaf2ad7eff977a7c72c10034f0c19d20ea037204e6090705f3f",
+      "tests": {
+        "test_heldout.py": "6a59087035df9273543162a5190d4db8bab7add0db4c599796a417fbe682c6ab",
+        "test_regression.py": "bab4f75b348aed7b798b0fee8e85602371781f4c13985a6c3db65cd260f6696f"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP004",
+            "line": 1,
+            "message": "Class `Label` inherits from `object`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          },
+          {
+            "name": "Label",
+            "score": 1
+          }
+        ],
+        "maintainability": 81.99083716851001
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6731,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11003009999694768,
+      "candidate_sha256": "29eedcd1f5d4ad9a10b41c9ca2c07c475a8e90385ed95e26c78fc17a0f5f56d2",
+      "candidate_source": "class Label:\r\n    value = 3\r\ndef run(x):\r\n    return Label.value * x\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          },
+          {
+            "name": "Label",
+            "score": 1
+          }
+        ],
+        "maintainability": 81.99083716851001
+      },
+      "issues": 1,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "object-base",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "063618774166fcaf2ad7eff977a7c72c10034f0c19d20ea037204e6090705f3f",
+      "tests": {
+        "test_heldout.py": "6a59087035df9273543162a5190d4db8bab7add0db4c599796a417fbe682c6ab",
+        "test_regression.py": "bab4f75b348aed7b798b0fee8e85602371781f4c13985a6c3db65cd260f6696f"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP004",
+            "line": 1,
+            "message": "Class `Label` inherits from `object`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          },
+          {
+            "name": "Label",
+            "score": 1
+          }
+        ],
+        "maintainability": 81.99083716851001
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0039
+    },
+    {
+      "fixture": "object-base",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "063618774166fcaf2ad7eff977a7c72c10034f0c19d20ea037204e6090705f3f",
+      "tests": {
+        "test_heldout.py": "6a59087035df9273543162a5190d4db8bab7add0db4c599796a417fbe682c6ab",
+        "test_regression.py": "bab4f75b348aed7b798b0fee8e85602371781f4c13985a6c3db65cd260f6696f"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP004",
+            "line": 1,
+            "message": "Class `Label` inherits from `object`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          },
+          {
+            "name": "Label",
+            "score": 1
+          }
+        ],
+        "maintainability": 81.99083716851001
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5246
+    },
+    {
+      "fixture": "optional",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "37375b24bcd131d87ff8a648a040c01d2ce26ae760c234ccff4d88e6f417b208",
+      "tests": {
+        "test_heldout.py": "74de43ef5ed15e9f7fa3f701d13cd7a450ca1a3a3922b8e609b95552d00f97e5",
+        "test_regression.py": "3446637b687ffa1e6ac25e43862e8205bb976ca1bea9dce0b42f2d90f41eb432"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP007",
+            "line": 2,
+            "message": "Use `X | Y` for type annotations"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 84.58174335197131
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6741,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11125780000293162,
+      "candidate_sha256": "b59cc45d4c3446a0698945ca82d1e87732da9c34fb6cd1c318ff0a06df070531",
+      "candidate_source": "from typing import Optional\r\ndef run(x: int | None):\r\n    return 5 if x is None else x\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 84.58174335197131
+      },
+      "issues": 1,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "optional",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "37375b24bcd131d87ff8a648a040c01d2ce26ae760c234ccff4d88e6f417b208",
+      "tests": {
+        "test_heldout.py": "74de43ef5ed15e9f7fa3f701d13cd7a450ca1a3a3922b8e609b95552d00f97e5",
+        "test_regression.py": "3446637b687ffa1e6ac25e43862e8205bb976ca1bea9dce0b42f2d90f41eb432"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP007",
+            "line": 2,
+            "message": "Use `X | Y` for type annotations"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 84.58174335197131
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0046
+    },
+    {
+      "fixture": "optional",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "37375b24bcd131d87ff8a648a040c01d2ce26ae760c234ccff4d88e6f417b208",
+      "tests": {
+        "test_heldout.py": "74de43ef5ed15e9f7fa3f701d13cd7a450ca1a3a3922b8e609b95552d00f97e5",
+        "test_regression.py": "3446637b687ffa1e6ac25e43862e8205bb976ca1bea9dce0b42f2d90f41eb432"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP007",
+            "line": 2,
+            "message": "Use `X | Y` for type annotations"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 84.58174335197131
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5471
+    },
+    {
+      "fixture": "percent",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "fc6293f602aad7e6dba098ed2f902e364b33d3b0c6fe6a9d83c62f90c6c0b336",
+      "tests": {
+        "test_heldout.py": "efc3599cdbfde9092cf2323914873212fd7b53de487c8468015cfde799b3d262",
+        "test_regression.py": "41839424ab38cae69ffac1643edb08e9d30d1d43735303afddb369a7c10a6b95"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP031",
+            "line": 2,
+            "message": "Use format specifiers instead of percent format"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6925,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11150699999416247,
+      "candidate_sha256": "fc6293f602aad7e6dba098ed2f902e364b33d3b0c6fe6a9d83c62f90c6c0b336",
+      "candidate_source": "def run(x):\r\n    return '%04d' % x\r\n",
+      "changed": false,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [
+          {
+            "rule": "UP031",
+            "line": 2,
+            "message": "Use format specifiers instead of percent format"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "issues": 1,
+      "resolved": 0,
+      "introduced": 0,
+      "net_reduction": 0,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "percent",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "fc6293f602aad7e6dba098ed2f902e364b33d3b0c6fe6a9d83c62f90c6c0b336",
+      "tests": {
+        "test_heldout.py": "efc3599cdbfde9092cf2323914873212fd7b53de487c8468015cfde799b3d262",
+        "test_regression.py": "41839424ab38cae69ffac1643edb08e9d30d1d43735303afddb369a7c10a6b95"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP031",
+            "line": 2,
+            "message": "Use format specifiers instead of percent format"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0041
+    },
+    {
+      "fixture": "percent",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "fc6293f602aad7e6dba098ed2f902e364b33d3b0c6fe6a9d83c62f90c6c0b336",
+      "tests": {
+        "test_heldout.py": "efc3599cdbfde9092cf2323914873212fd7b53de487c8468015cfde799b3d262",
+        "test_regression.py": "41839424ab38cae69ffac1643edb08e9d30d1d43735303afddb369a7c10a6b95"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP031",
+            "line": 2,
+            "message": "Use format specifiers instead of percent format"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5418
+    },
+    {
+      "fixture": "set-type",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "9ee896b1d9eeb2d821baf1b19dd606a34f1fce8d6847ae25011152b8b0a5e597",
+      "tests": {
+        "test_heldout.py": "1daa013fc82e2d424723d77644b99d933226f6c7485b8ed60d8ec68fe0d9ee2f",
+        "test_regression.py": "002f2a977d957c318d06f6451292a659afca8b923824deb3441f0b3669afcf86"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Set` is deprecated, use `set` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `set` instead of `Set` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6796,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11180810000223573,
+      "candidate_sha256": "5d0778307c725cf3f8a7d8e9bb1162e621b8715288e7d1d226d6a9e5b2e1f89b",
+      "candidate_source": "from typing import Set\r\ndef run(x: set[int]):\r\n    return sorted(x)\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Set` is deprecated, use `set` instead"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 2,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "set-type",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "9ee896b1d9eeb2d821baf1b19dd606a34f1fce8d6847ae25011152b8b0a5e597",
+      "tests": {
+        "test_heldout.py": "1daa013fc82e2d424723d77644b99d933226f6c7485b8ed60d8ec68fe0d9ee2f",
+        "test_regression.py": "002f2a977d957c318d06f6451292a659afca8b923824deb3441f0b3669afcf86"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Set` is deprecated, use `set` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `set` instead of `Set` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0043
+    },
+    {
+      "fixture": "set-type",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "9ee896b1d9eeb2d821baf1b19dd606a34f1fce8d6847ae25011152b8b0a5e597",
+      "tests": {
+        "test_heldout.py": "1daa013fc82e2d424723d77644b99d933226f6c7485b8ed60d8ec68fe0d9ee2f",
+        "test_regression.py": "002f2a977d957c318d06f6451292a659afca8b923824deb3441f0b3669afcf86"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Set` is deprecated, use `set` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `set` instead of `Set` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5514
+    },
+    {
+      "fixture": "super",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "8e96f48a4377256644d06ac77ab58b4b28683ef0af79a0c9e004717d70f9f67a",
+      "tests": {
+        "test_heldout.py": "c91a6f31adc65a73a57ff0c75b3c00b9cdb88e19e7231eb0c82921250e708155",
+        "test_regression.py": "d5c6122568de94fe0ab1509528340a2010cd74d2b8ee7507ceb06a4679378b9f"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP008",
+            "line": 4,
+            "message": "Use `super()` instead of `super(__class__, self)`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          },
+          {
+            "name": "Base",
+            "score": 2
+          },
+          {
+            "name": "label",
+            "score": 1
+          },
+          {
+            "name": "Label",
+            "score": 2
+          },
+          {
+            "name": "label",
+            "score": 1
+          }
+        ],
+        "maintainability": 71.55988337877561
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6748,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11711099999956787,
+      "candidate_sha256": "8e96f48a4377256644d06ac77ab58b4b28683ef0af79a0c9e004717d70f9f67a",
+      "candidate_source": "class Base:\r\n    def label(self): return 'A'\r\nclass Label(Base):\r\n    def label(self): return super(Label, self).label() + 'B'\r\ndef run(x):\r\n    return Label().label() * x\r\n",
+      "changed": false,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [
+          {
+            "rule": "UP008",
+            "line": 4,
+            "message": "Use `super()` instead of `super(__class__, self)`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          },
+          {
+            "name": "Base",
+            "score": 2
+          },
+          {
+            "name": "label",
+            "score": 1
+          },
+          {
+            "name": "Label",
+            "score": 2
+          },
+          {
+            "name": "label",
+            "score": 1
+          }
+        ],
+        "maintainability": 71.55988337877561
+      },
+      "issues": 1,
+      "resolved": 0,
+      "introduced": 0,
+      "net_reduction": 0,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "super",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "8e96f48a4377256644d06ac77ab58b4b28683ef0af79a0c9e004717d70f9f67a",
+      "tests": {
+        "test_heldout.py": "c91a6f31adc65a73a57ff0c75b3c00b9cdb88e19e7231eb0c82921250e708155",
+        "test_regression.py": "d5c6122568de94fe0ab1509528340a2010cd74d2b8ee7507ceb06a4679378b9f"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP008",
+            "line": 4,
+            "message": "Use `super()` instead of `super(__class__, self)`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          },
+          {
+            "name": "Base",
+            "score": 2
+          },
+          {
+            "name": "label",
+            "score": 1
+          },
+          {
+            "name": "Label",
+            "score": 2
+          },
+          {
+            "name": "label",
+            "score": 1
+          }
+        ],
+        "maintainability": 71.55988337877561
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0042
+    },
+    {
+      "fixture": "super",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "8e96f48a4377256644d06ac77ab58b4b28683ef0af79a0c9e004717d70f9f67a",
+      "tests": {
+        "test_heldout.py": "c91a6f31adc65a73a57ff0c75b3c00b9cdb88e19e7231eb0c82921250e708155",
+        "test_regression.py": "d5c6122568de94fe0ab1509528340a2010cd74d2b8ee7507ceb06a4679378b9f"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP008",
+            "line": 4,
+            "message": "Use `super()` instead of `super(__class__, self)`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          },
+          {
+            "name": "Base",
+            "score": 2
+          },
+          {
+            "name": "label",
+            "score": 1
+          },
+          {
+            "name": "Label",
+            "score": 2
+          },
+          {
+            "name": "label",
+            "score": 1
+          }
+        ],
+        "maintainability": 71.55988337877561
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5384
+    },
+    {
+      "fixture": "tuple-type",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "031882e7d7986288c1db599707475022c126920cc7e790bb8f6593b81d422de9",
+      "tests": {
+        "test_heldout.py": "583f8b591b743f1190320a64eaef87ef212980a545576df255ee2179c5ef2954",
+        "test_regression.py": "7e4b9de0f65d25b11ae32ca76d7c644563d1b5bc89f497be1d1d792c7204c380"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Tuple` is deprecated, use `tuple` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `tuple` instead of `Tuple` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6837,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11970650000148453,
+      "candidate_sha256": "36a82c2c472b6a8bd89220d47f1b13e94692b37d297776c7df39c1aec1a179c0",
+      "candidate_source": "from typing import Tuple\r\ndef run(x: tuple[int, ...]):\r\n    return x[1:]\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Tuple` is deprecated, use `tuple` instead"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 2,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "tuple-type",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "031882e7d7986288c1db599707475022c126920cc7e790bb8f6593b81d422de9",
+      "tests": {
+        "test_heldout.py": "583f8b591b743f1190320a64eaef87ef212980a545576df255ee2179c5ef2954",
+        "test_regression.py": "7e4b9de0f65d25b11ae32ca76d7c644563d1b5bc89f497be1d1d792c7204c380"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Tuple` is deprecated, use `tuple` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `tuple` instead of `Tuple` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.004
+    },
+    {
+      "fixture": "tuple-type",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "031882e7d7986288c1db599707475022c126920cc7e790bb8f6593b81d422de9",
+      "tests": {
+        "test_heldout.py": "583f8b591b743f1190320a64eaef87ef212980a545576df255ee2179c5ef2954",
+        "test_regression.py": "7e4b9de0f65d25b11ae32ca76d7c644563d1b5bc89f497be1d1d792c7204c380"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP035",
+            "line": 1,
+            "message": "`typing.Tuple` is deprecated, use `tuple` instead"
+          },
+          {
+            "rule": "UP006",
+            "line": 2,
+            "message": "Use `tuple` instead of `Tuple` for type annotation"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5427
+    },
+    {
+      "fixture": "unicode",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "2dd483d73d96481eecae718abf902e1f702351c90735a6d3fbf04d1da39bf065",
+      "tests": {
+        "test_heldout.py": "84c560d1760da7dc53bfd30e8596563156f4954fc31f46dad848ae40fc5e232c",
+        "test_regression.py": "9c4801faec8d330afa8a113b1c1f9a390320998434914683cca78e265037cf91"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP025",
+            "line": 2,
+            "message": "Remove unicode literals from strings"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6665,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.1109685000119498,
+      "candidate_sha256": "a5435e1b1490016db9aeed888f7997427b2872ee28a131b1c0a4d83ee2a93d7a",
+      "candidate_source": "def run(x):\r\n    return 'prefix' + x\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "issues": 1,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "unicode",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "2dd483d73d96481eecae718abf902e1f702351c90735a6d3fbf04d1da39bf065",
+      "tests": {
+        "test_heldout.py": "84c560d1760da7dc53bfd30e8596563156f4954fc31f46dad848ae40fc5e232c",
+        "test_regression.py": "9c4801faec8d330afa8a113b1c1f9a390320998434914683cca78e265037cf91"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP025",
+            "line": 2,
+            "message": "Remove unicode literals from strings"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0057
+    },
+    {
+      "fixture": "unicode",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "2dd483d73d96481eecae718abf902e1f702351c90735a6d3fbf04d1da39bf065",
+      "tests": {
+        "test_heldout.py": "84c560d1760da7dc53bfd30e8596563156f4954fc31f46dad848ae40fc5e232c",
+        "test_regression.py": "9c4801faec8d330afa8a113b1c1f9a390320998434914683cca78e265037cf91"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP025",
+            "line": 2,
+            "message": "Remove unicode literals from strings"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 88.5574946685516
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5685
+    },
+    {
+      "fixture": "union",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "d447a6e4b40d391ee324fbf846c39199ca34329c067604727dfb33ee67e1dd97",
+      "tests": {
+        "test_heldout.py": "440043be5621c3397afc6db76f1c9bbf0cd2853acc5e9ad9f29c962e5be254ef",
+        "test_regression.py": "11a0b0a2ef5af5e3430970e81ad8db0fb2767b42380c0c6361f42153997ba8b7"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP007",
+            "line": 2,
+            "message": "Use `X | Y` for type annotations"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.6942,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.1164954999985639,
+      "candidate_sha256": "924855809a3a85f76880a553040bbbd6542186f6a3f663ab6f02a32da0b17b46",
+      "candidate_source": "from typing import Union\r\ndef run(x: str | int):\r\n    return str(x)\r\n",
+      "changed": true,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 1,
+      "resolved": 1,
+      "introduced": 0,
+      "net_reduction": 1,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "union",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "d447a6e4b40d391ee324fbf846c39199ca34329c067604727dfb33ee67e1dd97",
+      "tests": {
+        "test_heldout.py": "440043be5621c3397afc6db76f1c9bbf0cd2853acc5e9ad9f29c962e5be254ef",
+        "test_regression.py": "11a0b0a2ef5af5e3430970e81ad8db0fb2767b42380c0c6361f42153997ba8b7"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP007",
+            "line": 2,
+            "message": "Use `X | Y` for type annotations"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0043
+    },
+    {
+      "fixture": "union",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "d447a6e4b40d391ee324fbf846c39199ca34329c067604727dfb33ee67e1dd97",
+      "tests": {
+        "test_heldout.py": "440043be5621c3397afc6db76f1c9bbf0cd2853acc5e9ad9f29c962e5be254ef",
+        "test_regression.py": "11a0b0a2ef5af5e3430970e81ad8db0fb2767b42380c0c6361f42153997ba8b7"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP007",
+            "line": 2,
+            "message": "Use `X | Y` for type annotations"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.5456
+    },
+    {
+      "fixture": "utc-naive",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "7c8993ae1d0ef9adbdecfe8b4b11b41be4483dfe8723d48357dfc4f006186893",
+      "tests": {
+        "test_heldout.py": "c6748fe8c8ed088d47e3c36dfed5b9c9d1ea4f896b4fc0236ed2c00f4391df36",
+        "test_regression.py": "674ee92fb266f922d536a092aa12e3258b42f79ee0a6cc71807ba70797422381"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.7385,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11597349999647122,
+      "candidate_sha256": "7c8993ae1d0ef9adbdecfe8b4b11b41be4483dfe8723d48357dfc4f006186893",
+      "candidate_source": "from datetime import datetime\r\ndef run(x):\r\n    return datetime.utcfromtimestamp(x)\r\n",
+      "changed": false,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 0,
+      "resolved": 0,
+      "introduced": 0,
+      "net_reduction": 0,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "utc-naive",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "7c8993ae1d0ef9adbdecfe8b4b11b41be4483dfe8723d48357dfc4f006186893",
+      "tests": {
+        "test_heldout.py": "c6748fe8c8ed088d47e3c36dfed5b9c9d1ea4f896b4fc0236ed2c00f4391df36",
+        "test_regression.py": "674ee92fb266f922d536a092aa12e3258b42f79ee0a6cc71807ba70797422381"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0048
+    },
+    {
+      "fixture": "utc-naive",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "7c8993ae1d0ef9adbdecfe8b4b11b41be4483dfe8723d48357dfc4f006186893",
+      "tests": {
+        "test_heldout.py": "c6748fe8c8ed088d47e3c36dfed5b9c9d1ea4f896b4fc0236ed2c00f4391df36",
+        "test_regression.py": "674ee92fb266f922d536a092aa12e3258b42f79ee0a6cc71807ba70797422381"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 1
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.6052
+    },
+    {
+      "fixture": "yield-loop",
+      "arm": "ruff",
+      "status": "static_only",
+      "verified": null,
+      "source_sha256": "872ff58f761e689e196dcdc60d632020f80028197b3af883d846a0ac8cbd09b6",
+      "tests": {
+        "test_heldout.py": "327d1611da9b58d2f5019889b5a0fdeb211eb76db1cbeb74a35e48fbbcd8067f",
+        "test_regression.py": "77547cd3f1dbcbfc101a4cb327b09e8618efd652c680b78d704687836f3ae987"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP028",
+            "line": 2,
+            "message": "Replace `yield` over `for` loop with `yield from`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": 0,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": 0.7952,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "provenance": "deterministic",
+      "transformation_s": 0.11733740000636317,
+      "candidate_sha256": "872ff58f761e689e196dcdc60d632020f80028197b3af883d846a0ac8cbd09b6",
+      "candidate_source": "def run(x):\r\n    for item in x:\r\n        yield item\r\n",
+      "changed": false,
+      "static_validation": {
+        "ast": true,
+        "compiled": true,
+        "runtime": "3.13.3"
+      },
+      "candidate_scan": {
+        "ruff": [
+          {
+            "rule": "UP028",
+            "line": 2,
+            "message": "Replace `yield` over `for` loop with `yield from`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "issues": 1,
+      "resolved": 0,
+      "introduced": 0,
+      "net_reduction": 0,
+      "new_security": 0,
+      "new_high": 0,
+      "complexity_delta": 0,
+      "maintainability_delta": 0.0,
+      "reason": "reviewed_runtime_unavailable"
+    },
+    {
+      "fixture": "yield-loop",
+      "arm": "direct_llm",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "872ff58f761e689e196dcdc60d632020f80028197b3af883d846a0ac8cbd09b6",
+      "tests": {
+        "test_heldout.py": "327d1611da9b58d2f5019889b5a0fdeb211eb76db1cbeb74a35e48fbbcd8067f",
+        "test_regression.py": "77547cd3f1dbcbfc101a4cb327b09e8618efd652c680b78d704687836f3ae987"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP028",
+            "line": 2,
+            "message": "Replace `yield` over `for` loop with `yield from`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "reason": "provider_quota_exhausted",
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "preflight_latency_s": 0.0046
+    },
+    {
+      "fixture": "yield-loop",
+      "arm": "refyn_hybrid",
+      "status": "quota_blocked",
+      "verified": null,
+      "source_sha256": "872ff58f761e689e196dcdc60d632020f80028197b3af883d846a0ac8cbd09b6",
+      "tests": {
+        "test_heldout.py": "327d1611da9b58d2f5019889b5a0fdeb211eb76db1cbeb74a35e48fbbcd8067f",
+        "test_regression.py": "77547cd3f1dbcbfc101a4cb327b09e8618efd652c680b78d704687836f3ae987"
+      },
+      "baseline": {},
+      "baseline_scan": {
+        "ruff": [
+          {
+            "rule": "UP028",
+            "line": 2,
+            "message": "Replace `yield` over `for` loop with `yield from`"
+          }
+        ],
+        "bandit": [],
+        "complexity": [
+          {
+            "name": "run",
+            "score": 2
+          }
+        ],
+        "maintainability": 100.0
+      },
+      "tokens": null,
+      "provider_calls": 0,
+      "cached_responses": 0,
+      "repair_success": null,
+      "latency_s": null,
+      "regression_pass_rate": null,
+      "heldout_failures": null,
+      "coverage_change_pp": null,
+      "repair_attempts": [],
+      "workflow_status": "FAILED",
+      "workflow_errors": [
+        "provider_quota_exhausted"
+      ],
+      "attempts": 0,
+      "unmetered_requests": 0,
+      "metered_tokens": 0,
+      "cached_tokens": 0,
+      "provider_attempts": [],
+      "provenance": null,
+      "reason": "provider_quota_exhausted",
+      "preflight_latency_s": 0.6007
+    }
+  ],
+  "fixture_count": 22,
+  "complete": true
+}

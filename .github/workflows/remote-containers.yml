@@ -1,0 +1,186 @@
+name: Remote container verification
+on:
+  workflow_dispatch:
+    inputs:
+      live_gemini:
+        type: boolean
+        default: false
+        description: Run the live provider smoke test using the repository Gemini secret
+      publish_images:
+        type: boolean
+        default: false
+        description: Publish commit-tagged images to the repository's GHCR namespace after checks pass
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: refyn_actions
+          POSTGRES_PASSWORD: disposable_ci_only
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:disposable_ci_only@127.0.0.1:5432/refyn_actions
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r backend/requirements.txt
+      - run: python -m alembic upgrade head
+      - run: python -m tests.postgres_smoke
+      - name: Restore PostgreSQL backup into a separate database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -eu
+          docker exec "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d refyn_actions -c "INSERT INTO users (id) VALUES ('ci-backup-sentinel')"
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U postgres -Fc refyn_actions > postgres-backup.dump
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres refyn_restored
+          docker exec -i "$POSTGRES_CONTAINER" pg_restore --exit-on-error -U postgres -d refyn_restored < postgres-backup.dump
+          restored="$(docker exec "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d refyn_restored -Atc "SELECT id FROM users WHERE id = 'ci-backup-sentinel'")"
+          test "$restored" = ci-backup-sentinel
+          test "$(docker exec "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d refyn_restored -Atc 'SELECT version_num FROM alembic_version')" = 0008_provider_model
+      - name: Check signed runner transport on the reviewed Docker fixture
+        run: |
+          set -eu
+          for runtime in 3.10 3.12; do
+            docker build -f runner/Dockerfile --build-arg PYTHON_VERSION="$runtime" -t "refyn-fixture:$runtime" .
+            docker build --build-arg PYTHON_VERSION="$runtime" -t "refyn-bench:$runtime" benchmarks
+          done
+          export BASELINE_IMAGE="$(docker image inspect -f '{{.Id}}' refyn-fixture:3.10)"
+          export TARGET_IMAGE="$(docker image inspect -f '{{.Id}}' refyn-fixture:3.12)"
+          python -m unittest tests.test_remote_runner
+          python -m tests.container_smoke
+      - name: Benchmark reviewed fixtures
+        env:
+          REFYN_BENCH_REVIEW_REGISTRY: ${{ secrets.REFYN_BENCH_REVIEW_REGISTRY }}
+          REFYN_BENCH_IMAGE_310: refyn-bench:3.10
+          REFYN_BENCH_IMAGE_312: refyn-bench:3.12
+          GEMINI_API_KEY: ""
+        run: |
+          set -eu
+          if [ -n "$REFYN_BENCH_REVIEW_REGISTRY" ]; then
+            umask 077
+            REFYN_REVIEWED_FIXTURES="$(mktemp)"
+            trap 'rm -f "$REFYN_REVIEWED_FIXTURES"' EXIT
+            printf '%s' "$REFYN_BENCH_REVIEW_REGISTRY" > "$REFYN_REVIEWED_FIXTURES"
+            export REFYN_REVIEWED_FIXTURES REFYN_BENCH_RUNTIME=docker
+          fi
+          unset REFYN_BENCH_REVIEW_REGISTRY
+          python -m benchmarks.run --max-requests 0 --refresh
+      - name: Verify benchmark runtime evidence
+        run: |
+          python - <<'PY'
+          import json
+          with open("benchmarks/results/raw.json", encoding="utf8") as file:
+              evidence = json.load(file)
+          rows = evidence["rows"]
+          ruff = [row for row in rows if row["arm"] == "ruff"]
+          assert len(ruff) == evidence["fixture_count"]
+          assert all("candidate_scan" in row for row in ruff)
+          if evidence["runtime_mode"] == "docker":
+              assert all(row["status"] == "evaluated" for row in ruff)
+          else:
+              assert all(row["verified"] is None for row in ruff)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: refyn-container-evidence
+          path: |
+            container-receipts.json
+            benchmarks/results/raw.json
+            benchmarks/results/comparison.md
+      - name: Build application images and smoke test Compose
+        env:
+          POSTGRES_PASSWORD: disposable_compose_only
+          REFYN_COMPOSE_DATABASE_URL: postgresql+psycopg://refyn:disposable_compose_only@db:5432/refyn
+        run: |
+          set -eu
+          export REFYN_TOKEN_OWNERS="$(python -c 'import hashlib,json,secrets; print(json.dumps({hashlib.sha256(secrets.token_bytes(32)).hexdigest():"ci"}))')"
+          trap 'docker compose logs --no-color; docker compose down -v' EXIT
+          docker compose up -d --build
+          curl --fail --retry 30 --retry-all-errors --retry-delay 3 http://127.0.0.1:3000/api/v1/health/ready
+
+
+  provider:
+    if: github.event_name == 'workflow_dispatch' && inputs.live_gemini && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r backend/requirements.txt
+      - run: python -m tests.live_gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: refyn-gemini-smoke
+          path: gemini-smoke-evidence.json
+
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_images
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: backend
+            context: .
+            dockerfile: backend/Dockerfile
+            python: "3.12"
+          - image: frontend
+            context: frontend
+            dockerfile: frontend/Dockerfile
+            python: "3.12"
+          - image: runner-310
+            context: .
+            dockerfile: runner/Dockerfile
+            python: "3.10"
+          - image: runner-312
+            context: .
+            dockerfile: runner/Dockerfile
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and publish verified commit
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ matrix.image }}
+          CONTEXT: ${{ matrix.context }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          PYTHON_VERSION: ${{ matrix.python }}
+        run: |
+          set -eu
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-$IMAGE:$GITHUB_SHA"
+          docker build -f "$DOCKERFILE" --build-arg "PYTHON_VERSION=$PYTHON_VERSION" -t "$image" "$CONTEXT"
+          docker push "$image"
+
+
+

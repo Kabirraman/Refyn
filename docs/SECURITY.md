@@ -1,0 +1,24 @@
+# Refyn security review
+
+## Scope and release decision
+
+Reviewed the FastAPI routes, SQLAlchemy queries, authentication middleware, ingestion primitives, Next.js console and proxy configuration, tests and deployment inventory. Current functionality covers project and job metadata. Keep access restricted. No production runner, verified revision store or approved archive service exists.
+
+| Surface | Current control and evidence | Residual risk or release prerequisite |
+|---|---|---|
+| Docker and arbitrary execution | Docker execution is opt-in and requires an exact operator review record for project identity, runtime, source and test hashes. The Docker daemon socket is restricted to the dedicated Linux worker. The API and execution container receive no socket. | No container isolation has been exercised. The runner specifies digest selection, network isolation, non-root execution, read-only root, bounded scratch, capability removal and resource limits. Validate enforcement and cancellation in remote infrastructure before deployment. |
+| SSRF | Approved GitHub URL helper enforces HTTPS, exact host and operator repository allowlist. The frontend proxy uses an operator-configured origin. Remote plaintext, embedded credentials, paths and query parameters are rejected. | Operators control the upstream and must trust its hostname, DNS and certificate. No clone service exists. Enforce protocol restrictions and disable redirects, credential helpers, filters and submodules when implementing import. |
+| Path traversal and symlinks | Relative-path validation rejects traversal, reserved names, alternate streams, excessive depth and component length. Digest validation rejects colliding paths. Git entry admission rejects symbolic links, submodules and non-regular modes. | Git mode validation is a helper. No importer consumes it yet. A lexical check cannot secure a live checkout against reparse points, hard links or concurrent swaps. Materialize approved blobs in a private directory and test the actual filesystem boundary before release. |
+| Prompt injection | No model invocation or prompt-to-command path exists. React escapes rendered project and stage text. | Require explicit consent, secret scanning, bounded structured output, path validation and an immutable test bundle before connecting a provider. |
+| Authentication and ownership | API accepts one bearer header, matches an operator-issued token digest and scopes project, history and export lookups by authenticated owner. Cross-owner requests receive 404. | Tokens are reusable until operator rotation. Frontend-facing TLS termination, rate limiting, expiry and rotation in deployment require verification. |
+| Browser and secrets | Token lives in React memory. API responses disable caching. Proxy rejects credentials in its URL. Response policy denies framing and object embedding and suppresses referrers. | Same-origin script execution could read a token. CSP currently lacks a nonce-based script policy. Restrict access to env configuration and ensure proxy logs redact Authorization. Never place real tokens in browser test fixtures. |
+| Resource exhaustion | History query is capped at 50 records, imports have path admission limits, job polling waits for each preceding request. | Project list is unpaginated. Public readiness queries the database. Request limits, per-owner quotas, bounded checkout/scan memory, rate limits and per-job deadlines require integration and load testing. Snapshot digest accepts an already-materialized map and does not bound upstream reads. |
+| Candidate integrity and approval | Snapshot names and bytes affect SHA-256. The export route queries the owning project and never releases bytes on the basis of job status. | Implement immutable original/candidate manifests, revision-bound test and verification records, transactional approval, secret exclusion and a bounded archive built from the same verified bytes. Recheck hashes and authorization when streaming begins. |
+
+## Export evidence
+
+The endpoint returns 401 without credentials, 404 for another owner's job and 409 for jobs lacking release evidence. Integration tests seed failed, cancelled, rejected, interrupted, running, analysis-only and verified jobs in SQLite. They also seed APPROVED and EXPORTED rows without backing evidence and submit an approval query parameter. All owner requests receive JSON conflicts without an attachment. There is intentionally no successful export path in this version. Positive approved-export, tamper-after-approval, concurrency and PostgreSQL transaction tests remain release gates.
+
+## Reproduction
+
+Run the backend unittest suite from the repository root. Run node --test tests/check-upstream.mjs and npm run build from frontend. These checks exercise application code and configuration. Production TLS, provider settings, Linux isolation and deployed infrastructure require separate evidence.
