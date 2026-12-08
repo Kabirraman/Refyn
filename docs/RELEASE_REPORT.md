@@ -109,7 +109,9 @@ No multi-language runtime or verified source export is claimed. Static syntax, c
 
 ### GitHub and external checks
 
-The most recent pushed base commit had successful `Backend checks` and `Console and database checks`. This final documentation commit has not yet been pushed at report creation; its hosted checks are pending until the branch push. The saved-revision runtime workflow requires a private default-branch repository. The configured `Kabirraman/Refyn` repository is public, so it cannot run that saved candidate workflow without an operator-approved change to the repository execution boundary. No visibility change or merge was made.
+Commit `64c9e8efd24eb4edb972a8328f2ca3c285144e3c` passed both hosted workflows: `Backend checks` (run `48155218405`) and `Console and database checks` (run `48155218504`). A follow-up report-only commit records these results. The saved-revision runtime workflow requires a private default-branch repository. The configured `Kabirraman/Refyn` repository is public, so it cannot run that saved candidate workflow without an operator-approved change to the repository execution boundary. No visibility change or merge was made.
+
+Creating the requested draft PR was not possible through the connected GitHub API (HTTP 403, resource not accessible to the integration); the in-app browser could not initialize in this session. Open [the compare page](https://github.com/Kabirraman/Refyn/compare/main...feature/multilanguage-analysis?expand=1), review the diff, and create a draft PR manually. No PR or merge is claimed.
 
 ### Remaining release blockers and external limitations
 
