@@ -92,7 +92,7 @@ class WorkflowIntegration(unittest.IsolatedAsyncioTestCase):
             headers={"Authorization": "Bearer " + "a" * 32},
         )
 
-    async def test_multilanguage_mode_persists_an_unreleasable_revision(self):
+    async def test_multilanguage_mode_persists_an_unreleasable_partial_revision(self):
         class StaticProvider(FakeGemini):
             def ask(inner, role, instruction, data, schema):
                 if role == "analysis" and data["language"] != "python":
@@ -122,7 +122,7 @@ class WorkflowIntegration(unittest.IsolatedAsyncioTestCase):
                                     "path": "client.js",
                                     "references": [inner.js_reference],
                                     "change": "Parenthesize the literal",
-                                    "risk": "low",
+                                    "risk": "high",
                                     "dependencies": [],
                                     "testing": ["Compare the value"],
                                     "strategy": "contextual",
@@ -131,13 +131,7 @@ class WorkflowIntegration(unittest.IsolatedAsyncioTestCase):
                         }
                     )
                 if role == "transformer" and data["path"] == "client.js":
-                    return schema.model_validate(
-                        {
-                            "edits": [
-                                {"path": "client.js", "before": "= 1", "after": "= (1)"}
-                            ]
-                        }
-                    )
+                    raise AssertionError("High-risk task reached transformer")
                 return super().ask(role, instruction, data, schema)
 
         self.assertEqual(
@@ -164,10 +158,13 @@ class WorkflowIntegration(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(process_one(self.engine))
         response = (await self.client.get(route + "/workflow")).json()
         self.assertEqual(
-            response["status"], "STATIC_REVIEW_READY", response.get("error_code")
+            response["status"], "PARTIAL_MODERNIZATION", response.get("error_code")
         )
         self.assertEqual(response["mode"], "multilanguage")
         self.assertFalse(response["capabilities"]["python"]["runtime_verification"])
+        plan = (await self.client.get(route + "/plan")).json()
+        self.assertEqual(plan["task_reviews"]["js"]["risk"], "high")
+        self.assertIn("classified", plan["task_reviews"]["js"]["reason"])
         report = (await self.client.get(route + "/verification")).json()
         self.assertFalse(report["runtime_supported"])
         self.assertIsNone(report["candidate"]["execution"])

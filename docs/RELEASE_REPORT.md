@@ -33,3 +33,9 @@ The public legacy-python-demo repository was statically imported with two indexe
 See the [SRS addendum](SRS_ADDENDUM.md), [traceability matrix](REQUIREMENTS_TRACEABILITY.md) and [local implementation results](../IMPLEMENTATION_STATUS.md).
 
 Local test results: 95 backend tests passed. Eight Edge browser tests passed against the Next.js production build and disposable API. Ruff, strict Bandit, frontend lint, TypeScript, the upstream Node test, and the Next.js build passed. Windows setup and the complete launch lifecycle passed against disposable SQLite.
+
+## Risk-aware modernization follow-up
+
+A read-only replay of the saved LoginProject plan verified the original snapshot hash and identified two manual tasks. The historical workflow rejected the entire run at the login mode-toggle task. The proposed request-body middleware change also requires review because it touches an authentication-sensitive file. Historical analysis latency was dominated by two 504 gateway timeouts and one 503 response. The replay used the saved plan and made zero Gemini calls. No fresh provider latency or runtime result is claimed.
+
+The follow-up passed 98 backend tests, eight Edge browser tests, Ruff, strict Bandit, frontend lint, TypeScript and the production build. The partial-candidate API integration test confirmed runtime verification, approval and export all returned HTTP 409.

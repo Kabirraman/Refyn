@@ -49,7 +49,12 @@ RESUMABLE_STAGES = {
 
 
 def resume_checkpoint(history, error_code):
-    if error_code not in RECOVERABLE_PROVIDER_ERRORS or not history:
+    if (
+        error_code
+        not in RECOVERABLE_PROVIDER_ERRORS
+        | {"high_risk_candidate_requires_manual_changes"}
+        or not history
+    ):
         return None
     failed = history[-1]
     route = RESUMABLE_STAGES.get(failed.get("event"))
@@ -456,6 +461,9 @@ def install(app, engine, error):
             return error(request, 404, "job_not_found", "Job unavailable")
         return {
             "status": row.status,
+            "task_reviews": (
+                row.checkpoints[-1].get("task_reviews", {}) if row.checkpoints else {}
+            ),
             "tasks": next(
                 (s["plan"] for s in reversed(row.checkpoints) if "plan" in s), []
             ),
@@ -612,6 +620,8 @@ def process_agent(engine):
             "LOCAL_DEVELOPMENT_PASSED",
             "VERIFICATION_PENDING",
             "STATIC_REVIEW_READY",
+            "MANUAL_REVIEW_REQUIRED",
+            "PARTIAL_MODERNIZATION",
         }
         with engine.begin() as db:
             db.execute(select(jobs.c.id).where(jobs.c.id == job.id).with_for_update())

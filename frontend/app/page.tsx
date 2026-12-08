@@ -18,7 +18,7 @@ const date=(v?:string)=>v?new Date(v).toLocaleString(undefined,{month:"short",da
 
 function Logo(){return <span className="wordmark"><span className="brand-mark"><Command size={18}/></span>Refyn</span>}
 function Status({value}:{value:string}){
- const tone=["ANALYZED","COMPLETED","STATIC_REVIEW_READY","NO_CHANGES_REQUIRED","SANDBOX_VERIFIED","APPROVED","EXPORTED"].includes(value)?"completed":["FAILED","INTERRUPTED","REJECTED"].includes(value)?"failed":value==="CANCELLED"?"cancelled":["QUEUED","VERIFICATION_PENDING"].includes(value)?"pending":"running";
+ const tone=["ANALYZED","COMPLETED","STATIC_REVIEW_READY","PARTIAL_MODERNIZATION","NO_CHANGES_REQUIRED","SANDBOX_VERIFIED","APPROVED","EXPORTED"].includes(value)?"completed":["FAILED","INTERRUPTED","REJECTED"].includes(value)?"failed":value==="CANCELLED"?"cancelled":["QUEUED","MANUAL_REVIEW_REQUIRED","VERIFICATION_PENDING"].includes(value)?"pending":"running";
  return <span className="badge" data-state={tone}><i aria-hidden="true"/>{value==="VERIFICATION_PENDING"?"Runtime verification pending":label(value)}</span>;
 }
 function Empty({title,detail}:{title:string;detail?:string}){return <div className="empty"><span className="empty-icon"><GitBranch size={17}/></span><strong>{title}</strong>{detail&&<p>{detail}</p>}</div>}

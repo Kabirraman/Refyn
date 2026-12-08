@@ -272,6 +272,8 @@ class Gemini:
                 "model": model,
                 "tokens": None,
                 "reserved": reserve,
+                "request_context_bytes": size,
+                "output_token_limit": output,
                 "attempt": index + 1,
                 "timeout_ms": max(1, int(min(self.timeout, remaining) * 1000)),
             }

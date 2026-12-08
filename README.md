@@ -89,3 +89,5 @@ npm --prefix frontend run build
 ~~~
 
 The five-language benchmark runs hand-authored source pairs through local scanners. It detected all five languages and all five seeded findings. It recorded 28 completed and two partial scanner checks. Benchmark results by language, tool and latency are shown alongside the separate Python comparison. [Release report](docs/RELEASE_REPORT.md) · [SRS addendum](docs/SRS_ADDENDUM.md).
+
+Multi-language plans retain high-risk tasks and their evidence for manual review. Independent eligible tasks can produce a static review candidate. Tasks that require a blocked prerequisite, or share a file that requires manual review, stay visible with a reason. A plan with no eligible changes ends as Manual Review Required. Existing high-risk transformation failures can resume from the saved checkpoint.

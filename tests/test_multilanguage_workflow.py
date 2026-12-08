@@ -124,7 +124,7 @@ class MultilanguageWorkflowTests(unittest.TestCase):
                 result["status"], "STATIC_REVIEW_READY", result.get("errors")
             )
             self.assertFalse(result["runtime_supported"])
-            candidate = read_tree(Path(directory) / "candidate-1")
+            candidate = read_tree(Path(directory).resolve() / "candidate-1")
             self.assertEqual(snapshot_digest(candidate), result["candidate"])
             self.assertEqual(
                 candidate["tests/format.test.js"], SOURCES["tests/format.test.js"]
@@ -133,7 +133,9 @@ class MultilanguageWorkflowTests(unittest.TestCase):
                 set(result["verification"]["tree_sitter_checks"]), set(EDITS)
             )
             self.assertEqual(len(result["test_recommendations"]), 5)
-            self.assertEqual(read_tree(Path(directory) / "generated-tests"), {})
+            self.assertEqual(
+                read_tree(Path(directory).resolve() / "generated-tests"), {}
+            )
             self.assertEqual(
                 {t["language"] for t in result["plan"]},
                 {"python", "javascript", "typescript", "java", "cpp"},
@@ -152,3 +154,79 @@ class MultilanguageWorkflowTests(unittest.TestCase):
             )
             self.assertEqual(outcome["errors"], ["invalid_patch_target"])
             self.assertFalse((Path(directory) / "candidate-1").exists())
+
+    def test_task_risk_propagates_and_sensitive_files_stay_manual(self):
+        workflow = object.__new__(Workflow)
+        workflow.original = {
+            "auth/login.js": b"export function login() {}",
+            "lib/one.js": b"let one = 1;",
+            "lib/two.js": b"let two = 2;",
+            "lib/three.js": b"let three = 3;",
+        }
+
+        def task(id_, path, dependencies=(), references=()):
+            return {
+                "id": id_,
+                "path": path,
+                "risk": "low",
+                "dependencies": dependencies,
+                "references": references,
+            }
+
+        state = {
+            "recommendations": [{"evidence_id": "e1", "risk": "high"}],
+            "plan": [
+                task("auth", "auth/login.js"),
+                task("dependent", "lib/one.js", ["auth"]),
+                task("same-file", "lib/one.js"),
+                task("indirect", "lib/three.js", ["same-file"]),
+                task("independent", "lib/two.js"),
+                task("model-disagrees", "lib/one.js", references=["e1"]),
+            ],
+        }
+        reviews = workflow.task_reviews(state)
+        self.assertEqual(
+            set(reviews),
+            {"auth", "dependent", "model-disagrees", "same-file", "indirect"},
+        )
+        self.assertEqual(reviews["auth"]["risk"], "high")
+        self.assertIn("prerequisite auth", reviews["dependent"]["reason"])
+        self.assertEqual(reviews["model-disagrees"]["risk"], "high")
+
+    def test_high_only_plan_ends_without_transformer_or_revision(self):
+        class HighRiskProvider(ContractProvider):
+            def ask(self, role, prompt, data, schema):
+                if role == "transformer":
+                    raise AssertionError(
+                        "Manual tasks must never reach the transformer"
+                    )
+                result = super().ask(role, prompt, data, schema)
+                if role == "planner":
+                    for task in result.tasks:
+                        task.risk = "high"
+                return result
+
+        with TemporaryDirectory() as directory:
+            outcome = self.run_workflow(directory, HighRiskProvider(), Mock())
+            self.assertEqual(outcome["status"], "MANUAL_REVIEW_REQUIRED")
+            self.assertEqual(len(outcome["task_reviews"]), 5)
+            self.assertFalse((Path(directory) / "candidate-1").exists())
+
+    def test_mixed_risk_builds_only_independent_candidate_changes(self):
+        class MixedRiskProvider(ContractProvider):
+            def ask(self, role, prompt, data, schema):
+                result = super().ask(role, prompt, data, schema)
+                if role == "planner":
+                    for task in result.tasks:
+                        if task.path == "lib/format.js":
+                            task.risk = "high"
+                return result
+
+        with TemporaryDirectory() as directory:
+            outcome = self.run_workflow(directory, MixedRiskProvider(), Mock())
+            self.assertEqual(outcome["status"], "PARTIAL_MODERNIZATION", outcome)
+            self.assertEqual(outcome["verification_status"], "BLOCKED")
+            candidate = read_tree(Path(directory).resolve() / "candidate-1")
+            self.assertEqual(candidate["lib/format.js"], SOURCES["lib/format.js"])
+            self.assertNotEqual(candidate["lib/format.ts"], SOURCES["lib/format.ts"])
+            self.assertEqual(snapshot_digest(candidate), outcome["candidate"])

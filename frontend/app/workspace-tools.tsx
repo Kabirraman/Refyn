@@ -401,7 +401,7 @@ export function RunTools({ id, token, view, theme = "dark" }: { id:string; token
   const [busy, setBusy] = useState(false);
   const workflow = useData<{status: string; mode?:string; error_code?:string; error_message?:string; message?:string; resumable?:boolean; provider_model?:string; metrics: Record<string, number>; checkpoints: Data[]; provider_calls: Data[]}>(base + "/workflow", token, true);
   const events = useData<{id:number; event:string; at:string; status:string}[]>(tab === "Workflow" ? base + "/events" : "", token, true);
-  const plan = useData<{ tasks: Task[] }>(tab === "Plan" ? base + "/plan" : "", token, true);
+  const plan = useData<{ tasks: Task[]; task_reviews?: Record<string, {risk: string; reason: string}> }>(tab === "Plan" ? base + "/plan" : "", token, true);
   const report = useData<Verification>(base + "/verification", token, true);
   const revision = report?.data?.revision_id;
   const compare = revision ? base + "/comparison?revision_id=" + encodeURIComponent(revision) : "";
@@ -492,7 +492,9 @@ export function RunTools({ id, token, view, theme = "dark" }: { id:string; token
       </tr>)}</tbody></table></div></details>
       {status && ["QUEUED","QUEUED_VERIFY","QUEUED_VERIFY_REPAIR","QUEUED_RESUME","RESUMING","ANALYZING","PLANNING","BASELINING","TRANSFORMING","VERIFYING","VERIFICATION_PENDING"].includes(status) && <button disabled={busy} onClick={() => action("cancel")}>Cancel run</button>}
     </>}
-    {tab === "Plan" && (plan?.error ? <p role="alert">{plan.error}</p> : plan?.data?.tasks.length ? <ol className="plan">{plan.data.tasks.map(task => <li key={task.id}><strong>Priority {task.priority} · {task.risk} risk · {task.strategy}</strong><p><code>{task.path}</code></p><p>{task.change}</p><p>Testing · {task.testing.join(", ")}</p>{task.dependencies.length > 0 && <p>Depends on {task.dependencies.join(", ")}</p>}<details><summary>Supporting evidence</summary><Evidence value={task.references}/></details></li>)}</ol> : <p role="status">{plan?.data ? "No migration tasks yet." : "Loading migration plan…"}</p>)}
+    {status === "MANUAL_REVIEW_REQUIRED" && <p role="status">Review the migration plan for tasks that require manual changes.</p>}
+    {status === "PARTIAL_MODERNIZATION" && <p role="status">A candidate is available. Some tasks require manual review.</p>}
+    {tab === "Plan" && (plan?.error ? <p role="alert">{plan.error}</p> : plan?.data?.tasks.length ? <ol className="plan">{plan.data.tasks.map(task => <li key={task.id}><strong>Priority {task.priority} · {task.risk} risk · {task.strategy}</strong><p><code>{task.path}</code></p><p>{task.change}</p>{plan.data?.task_reviews?.[task.id] && <p>{plan.data.task_reviews[task.id].reason}</p>}<p>Testing · {task.testing.join(", ")}</p>{task.dependencies.length > 0 && <p>Depends on {task.dependencies.join(", ")}</p>}<details><summary>Supporting evidence</summary><Evidence value={task.references}/></details></li>)}</ol> : <p role="status">{plan?.data ? "No migration tasks yet." : "Loading migration plan…"}</p>)}
     {tab === "Diff" && <>
       {changed?.error && <p role="alert">{changed.error}</p>}
       {!revision ? <p>No candidate revision yet.</p> : <label>Changed file <select value={selected ?? ""} onChange={e => setFile(e.target.value)}>{changed?.data?.files.map(f => <option key={f}>{f}</option>)}</select></label>}

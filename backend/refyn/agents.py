@@ -2,6 +2,8 @@
 
 import ast
 import difflib
+import json
+import re
 import subprocess  # nosec B404  # Used for isolated Ruff fixes only.
 import sys
 import time
@@ -44,6 +46,7 @@ class State(TypedDict, total=False):
     recommendations: list
     analysis_summary: dict
     plan: list
+    task_reviews: dict
     test_hash: str
     baseline: dict
     candidate: str
@@ -364,6 +367,7 @@ class Workflow:
                 safe = refreshed.safe_modernizations
             safe = {tuple(pair) for pair in safe or []}
             evidence = {}
+            seen_evidence = set()
             for obj in [
                 *parsed["symbols"],
                 *parsed["dependencies"],
@@ -371,6 +375,10 @@ class Workflow:
                 *parsed.get("diagnostics", []),
                 *metrics.get("blocks", []),
             ]:
+                fingerprint = json.dumps(obj, sort_keys=True)
+                if fingerprint in seen_evidence:
+                    continue
+                seen_evidence.add(fingerprint)
                 line = obj.get("line", obj.get("start_line", 1))
                 ref = f"e{len(self.refs) + 1}"
                 self.refs[ref] = (path, line)
@@ -667,13 +675,76 @@ class Workflow:
         ):
             raise WorkflowError("test_integrity_failure")
 
+    def task_reviews(self, state):
+        recommendations = {
+            r["evidence_id"]: r for r in state.get("recommendations", [])
+        }
+        reviews = {}
+        sensitive = re.compile(
+            r"authenticat|authoriz|password|passwd|bcrypt|argon2|\blogin\b|"
+            r"\bsign[_-]?in\b|credential|jwt|session|access[_-]?control",
+            re.IGNORECASE,
+        )
+        for task in state["plan"]:
+            path = task["path"]
+            reasons = []
+            if task["risk"] == "high":
+                reasons.append(
+                    "The migration planner classified this task as high risk."
+                )
+            if any(
+                recommendations.get(ref, {}).get("risk") == "high"
+                for ref in task["references"]
+            ):
+                reasons.append("A referenced analysis recommendation is high risk.")
+            if sensitive.search(path + "\n" + self.original[path].decode()):
+                reasons.append(
+                    "The file contains authentication or credential indicators."
+                )
+            if reasons:
+                reviews[task["id"]] = {"risk": "high", "reason": " ".join(reasons)}
+        # A contextual patch can edit anywhere in its file. Propagate both
+        # prerequisite and file protection until no other task is blocked.
+        while True:
+            count = len(reviews)
+            for task in state["plan"]:
+                if task["id"] in reviews:
+                    continue
+                dependencies = [dep for dep in task["dependencies"] if dep in reviews]
+                if dependencies:
+                    reviews[task["id"]] = {
+                        "risk": task["risk"],
+                        "reason": "Blocked by prerequisite " + ", ".join(dependencies),
+                    }
+            protected_paths = {
+                task["path"] for task in state["plan"] if task["id"] in reviews
+            }
+            for task in state["plan"]:
+                if task["id"] not in reviews and task["path"] in protected_paths:
+                    reviews[task["id"]] = {
+                        "risk": task["risk"],
+                        "reason": "Shares a file with a blocked task. Whole-file patches require review.",
+                    }
+            if len(reviews) == count:
+                break
+        return reviews
+
     def transformation_agent(self, state):
         self.integrity(state)
+        reviews = self.task_reviews(state) if self.multilanguage else {}
+        eligible = [task for task in state["plan"] if task["id"] not in reviews]
+        if self.multilanguage and not eligible:
+            return {
+                "status": "MANUAL_REVIEW_REQUIRED",
+                "task_reviews": reviews,
+                "verification_status": "BLOCKED",
+                "errors": [],
+            }
         attempt = state.get("attempt", 0) + 1
         if attempt > 3:
             raise WorkflowError("attempt_limit")
         candidate = dict(self.original)
-        planned = {t["path"] for t in state["plan"]}
+        planned = {t["path"] for t in eligible}
         if not planned <= self.allowed or any(is_test_path(path) for path in planned):
             raise WorkflowError("protected_file_modified")
         cleanup = {}
@@ -682,9 +753,7 @@ class Workflow:
             fixed = (
                 safe_fix(candidate[path]) if language == "python" else candidate[path]
             )
-            tasks = [t for t in state["plan"] if t["path"] == path]
-            if self.multilanguage and any(t["risk"] == "high" for t in tasks):
-                raise WorkflowError("high_risk_candidate_requires_manual_changes")
+            tasks = [t for t in eligible if t["path"] == path]
             if any(t["strategy"] == "contextual" for t in tasks) or attempt > 1:
                 out = self.provider.ask(
                     "transformer",
@@ -726,6 +795,13 @@ class Workflow:
                     path, self.original[path], fixed, self.analysis[path]["scan"]
                 )
             candidate[path] = fixed
+        if self.multilanguage and candidate == self.original:
+            return {
+                "status": "MANUAL_REVIEW_REQUIRED",
+                "task_reviews": reviews,
+                "verification_status": "BLOCKED",
+                "errors": [],
+            }
         revision = snapshot_digest(candidate)
         diff = "".join(
             line
@@ -747,6 +823,7 @@ class Workflow:
             "attempt": attempt,
             "diff": diff,
             "cleanup": cleanup,
+            "task_reviews": reviews,
         }
 
     def candidate_tree(self, state):
@@ -759,7 +836,12 @@ class Workflow:
             raise WorkflowError("revision_integrity_failure")
         changed = {p for p in disk if disk[p] != self.original[p]}
         if (
-            not changed <= {t["path"] for t in state["plan"]}
+            not changed
+            <= {
+                t["path"]
+                for t in state["plan"]
+                if t["id"] not in state.get("task_reviews", {})
+            }
             or not changed <= self.allowed
         ):
             raise WorkflowError("protected_file_modified")
@@ -959,6 +1041,10 @@ class Workflow:
         return {
             "status": ("TRANSFORMING" if state["attempt"] < 3 else "FAILED")
             if errors
+            else "PARTIAL_MODERNIZATION"
+            if state.get("task_reviews") and changed
+            else "MANUAL_REVIEW_REQUIRED"
+            if state.get("task_reviews")
             else "STATIC_REVIEW_READY",
             "verification": report,
             "verification_status": "FAILED" if errors else "BLOCKED",
@@ -1038,7 +1124,13 @@ class Workflow:
             graph.add_conditional_edges(
                 name,
                 lambda s, n=next_node: END
-                if s["status"] in {"FAILED", "BLOCKED_BASELINE", "NO_CHANGES_REQUIRED"}
+                if s["status"]
+                in {
+                    "FAILED",
+                    "BLOCKED_BASELINE",
+                    "NO_CHANGES_REQUIRED",
+                    "MANUAL_REVIEW_REQUIRED",
+                }
                 else n,
             )
         graph.add_conditional_edges(
