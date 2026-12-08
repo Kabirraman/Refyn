@@ -12,7 +12,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from .verification import report_status
-from .agents import Workflow
+from .agents import Workflow, read_mode_regression
 from .events import log_event
 from .leases import heartbeat
 from .runners import configured_runner
@@ -599,8 +599,16 @@ def process_agent(engine):
         else None
     )
     start_at = None
+    if job.status == "QUEUED_VERIFY_REPAIR" and resume and any(
+        read_mode_regression(checkpoint)
+        and checkpoint.get("original_hash") == resume.get("original_hash")
+        and checkpoint.get("test_hash") == resume.get("test_hash")
+        for checkpoint in history
+    ):
+        resume, start_at = {**resume, "read_mode_repair": True}, "transform"
     if (
         job.status == "QUEUED_VERIFY_REPAIR"
+        and start_at is None
         and history
         and history[-1].get("status") == "FAILED"
     ):

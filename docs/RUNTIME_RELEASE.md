@@ -103,3 +103,11 @@ Inspect the uploaded raw.json and comparison.md. Cases with missing exact review
 The read-only recheck matched the saved original, candidate and four frozen test files. The package is byte-identical to the prior 3,448-byte package. Python 3.10 and 3.12 compilation, collection, regressions and branch coverage are pending. No genuine receipt was available to import and the saved run remains VERIFICATION_PENDING. The verified ZIP gate remains closed. The public origin requires a private destination and the exact artifacts require operator approval before dispatch.
 
 Ruff, Bandit and Radon completed before and after on the one modified production file. The exact revision measured Ruff 8 to 5 and zero new Bandit findings. The earlier 8-to-0 cleanup replay was separate. The disabled review draft stopped the real package preflight before runner construction.
+
+### First approved saved-revision execution
+
+[Private Actions run 48164528269](https://github.com/Kabirraman/Refyn-verification/actions/runs/48164528269) produced a genuine signed receipt. Both container compilation checks passed. Python 3.10 passed 27 of 27 tests in 0.143 seconds. Python 3.12 passed 26 of 27 in 0.266 seconds. Both measured 100% statement and branch coverage. The candidate failed the frozen mock assertion in test_read_file_basic after its open call omitted the explicit read mode. The authenticated application recorded regression_failed for revision 1. The operator must review any repaired revision before another dispatch. Verified export remains blocked.
+
+### Explicit read mode repair
+
+Ruff UP015 reproduced the removal of the explicit read mode when fixing a standalone source snippet. The deterministic bounded repair of the previously cleaned candidate restores the original call and leaves it in place through candidate publication. Static review reported 8 to 1 Ruff findings, with UP015 remaining. Revision 3 and its freshly prepared package are pending operator approval. The original snapshot and frozen tests match the approved package byte for byte. The earlier regression result and signed receipt remain on record.
