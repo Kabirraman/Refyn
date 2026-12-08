@@ -4,47 +4,48 @@ This path runs the frozen original and candidate in a trusted private GitHub rep
 
 ## Connect the private Refyn repository
 
-Install GitHub CLI on Windows and run gh auth login. Use a private repository you control and verify its default branch. For a workspace that already has Git history, retain it and inspect the configured remote. If the directory has no Git metadata, initialize it only after confirming the intended repository and branch. For an existing nonempty remote, use a clone and bring these changes into its existing history.
+The configured origin, Kabirraman/Refyn, is public. The existing saved-revision workflow requires a trusted private default branch. Select a private Refyn repository you control and explicitly authorize the reviewed code and package transfer there. Keep the public origin and its default branch separate from this runtime handoff.
 
 ~~~powershell
-$repo = 'YOUR_OWNER/Refyn'
+gh auth login
+$repo = 'YOUR_OWNER/YOUR_PRIVATE_REFYN'
+$branch = 'feature/multilanguage-analysis'
 gh repo view $repo --json isPrivate,defaultBranchRef
-$branch = 'main' # Use your private repository's default branch.
-# Only for a new local repository and an empty GitHub repository:
-# git init -b $branch
-git remote -v
-# Only if origin is missing in an initialized checkout
-git remote add origin "https://github.com/$repo.git"
 git status --short
-git diff --cached --name-only
-git push -u origin "HEAD:$branch"
+git log -1 --oneline
+# Run only after confirming a private destination and authorizing the branch push.
+git push "https://github.com/$repo.git" "HEAD:refs/heads/$branch"
 ~~~
 
-Replace main with the actual default branch. Before committing and pushing, stage and review the Refyn code and workflow changes. Keep .env, .refyn-local, .refyn-workspaces, database files, credentials, and private artifacts outside Git history. The verification workflow runs only when manually dispatched from the repository's private default branch. Only give workflow write access to people trusted to handle the signing key and verified source. The repository secrets are accessible to trusted workflows on that repository. [GitHub Actions secrets](https://docs.github.com/en/actions/reference/security/secrets).
+Use the tested branch as the private repository's default branch if that repository is dedicated to verification. For an established private repository, have its maintainers review and incorporate the tested revision into the default branch through their normal process. Leave credentials, runtime artifacts, local databases and workspaces outside Git. Give workflow write access only to people trusted with the signing key and source. [GitHub Actions secrets](https://docs.github.com/en/actions/reference/security/secrets).
 
 ## Prepare and review the saved revision
 
-Use the existing job UUID. The current verified-hash package is .refyn-local/actions-job.package and its disabled review draft is .refyn-local/actions-review.draft.json. For an additional fresh read-only check, use new output filenames or run the command in a clean workspace.
+Use the existing job UUID. The fresh hash-checked package is .refyn-local/part3-actions-job.package and its disabled review draft is .refyn-local/part3-actions-review.draft.json. The package matches the earlier 3,448-byte package byte for byte. Its SHA-256 is 42aa6bef85320bb549c0a6f3b7aebfff0efffe6bae5ad6a39815bd6c0567c07c. For an additional fresh read-only check, use new output filenames or run the command in a clean workspace.
 
 ~~~powershell
 $job = '928b914f-a9be-48d9-be31-2ee31249ad67'
 . .\scripts\environment.ps1
 Import-RefynEnvironment
-.\.venv\Scripts\python.exe -m scripts.runner_review $job --output .refyn-local/actions-review.draft.json --actions-package .refyn-local/actions-job.package
+.\.venv\Scripts\python.exe -m scripts.runner_review $job --output .refyn-local/actions-review.recheck.json --actions-package .refyn-local/actions-job.recheck.package
 ~~~
 
-Use the printed paths to inspect the exact candidate, original source, existing tests and all frozen generated tests. The original inventory maps each source path to a SHA-256-named file. Copy the draft to .refyn-local/actions-review.approved.json after review. In each entry you approve, attest project_owned and manually_reviewed and enter reviewed_by. Keep all hashes unchanged. Both runtime entries must be approved. Never promote a draft automatically.
+Use the printed paths to inspect the exact candidate, original source, existing tests and all frozen generated tests. The original inventory maps each source path to a SHA-256-named file. Copy .refyn-local/part3-actions-review.draft.json to .refyn-local/actions-review.approved.json after review. In each entry you approve, attest project_owned and manually_reviewed and enter reviewed_by. Keep all hashes unchanged. Both runtime entries must be approved. Never promote a draft automatically. Package preparation rejects snapshots containing recognized private paths such as .env, token stores, private keys and local databases. Keep rejected files out of the reviewed repository snapshot; editing an existing package would invalidate its identity.
 
 ## Configure and run saved-revision verification
 
 Generate a fresh 64-character hexadecimal key privately. Store it in the protected Windows .env and set the same value as a repository secret. The follow-up commands assume you set the PowerShell repo and job variables above.
 
 ~~~powershell
+if ((gh repo view $repo --json isPrivate --jq '.isPrivate') -ne 'true') {
+    throw 'Saved-revision transfer requires a private repository.'
+}
 $signingKey = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
 $signingKey | gh secret set REFYN_ACTIONS_EVIDENCE_KEY --repo $repo
-Get-Content -LiteralPath .refyn-local/actions-job.package -Raw | gh secret set REFYN_ACTIONS_JOB_PACKAGE --repo $repo
+Get-Content -LiteralPath .refyn-local/part3-actions-job.package -Raw | gh secret set REFYN_ACTIONS_JOB_PACKAGE --repo $repo
 Get-Content -LiteralPath .refyn-local/actions-review.approved.json -Raw | gh secret set REFYN_ACTIONS_REVIEW --repo $repo
-gh workflow run saved-revision.yml --repo $repo -f job_id=$job
+$runtimeRef = gh repo view $repo --json defaultBranchRef --jq '.defaultBranchRef.name'
+gh workflow run saved-revision.yml --repo $repo --ref $runtimeRef -f job_id=$job
 gh run list --repo $repo --workflow saved-revision.yml
 ~~~
 
@@ -73,12 +74,12 @@ Use start.bat if the app is stopped. Open the existing job at [localhost](http:/
 
 ## Execute the 22 deterministic benchmark candidates and held-out tests
 
-Review and approve each exact 3.10 baseline and 3.12 Ruff candidate together with both tests. The current draft is .refyn-local/benchmark-review.draft.json. Recreate it from benchmarks/results/raw.json with python -m benchmarks.review_draft for other results. Save approved entries in .refyn-local/benchmark-review.approved.json. Upload compact JSON to keep it within the repository secret limit. Keep the options for live Gemini and publishing disabled.
+Review and approve each exact 3.10 baseline and 3.12 Ruff candidate together with both tests. The fresh draft is .refyn-local/part3-benchmark-review.draft.json. It contains 88 disabled entries for the exact baseline and candidate test invocations. Recreate it from benchmarks/results/raw.json with python -m benchmarks.review_draft for other results. Save approved entries in .refyn-local/benchmark-review.approved.json. Upload compact JSON to keep it within the repository secret limit. Keep the options for live Gemini and publishing disabled.
 
 ~~~powershell
 $review = Get-Content -LiteralPath .refyn-local/benchmark-review.approved.json -Raw | ConvertFrom-Json
 ConvertTo-Json -InputObject $review -Compress -Depth 8 | gh secret set REFYN_BENCH_REVIEW_REGISTRY --repo $repo
-gh workflow run remote-containers.yml --repo $repo -f live_gemini=false -f publish_images=false
+gh workflow run remote-containers.yml --repo $repo --ref $runtimeRef -f live_gemini=false -f publish_images=false
 gh run list --repo $repo --workflow remote-containers.yml
 gh run download BENCHMARK_RUN_ID --repo $repo --name refyn-container-evidence
 ~~~
@@ -96,3 +97,9 @@ Inspect the uploaded raw.json and comparison.md. Cases with missing exact review
 | Held-out benchmark runtime | Pending for all 22 deterministic candidates. Ruff static results remain available. |
 | Windows startup and verified export | The same launcher and review flow are used. Production ZIP export remains blocked for the real job until both genuine runtime receipts and all deterministic gates pass, followed by approval. |
 | Local regression | All 86 backend tests passed in 196.706 seconds. All 8 Edge tests passed. Ruff, pip check, frontend lint, TypeScript, the origin policy test, the production build and workflow YAML parsing passed. |
+
+### Finalization Part 3 checkpoint
+
+The read-only recheck matched the saved original, candidate and four frozen test files. The package is byte-identical to the prior 3,448-byte package. Python 3.10 and 3.12 compilation, collection, regressions and branch coverage are pending. No genuine receipt was available to import and the saved run remains VERIFICATION_PENDING. The verified ZIP gate remains closed. The public origin requires a private destination and the exact artifacts require operator approval before dispatch.
+
+Ruff, Bandit and Radon completed before and after on the one modified production file. The exact revision measured Ruff 8 to 5 and zero new Bandit findings. The earlier 8-to-0 cleanup replay was separate. The disabled review draft stopped the real package preflight before runner construction.

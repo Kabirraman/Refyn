@@ -100,3 +100,5 @@ The Windows SQLite release drill measured 26.58 ms p95 for the authenticated pro
 | Hosted verification gates | Remote CI and PostgreSQL integration are configured. No hosted result or production readiness is claimed. |
 
 Finalization Part 2 adds a comparison regression for unchanged ESLint bindings and old Cppcheck coverage summaries. The five-language scanner benchmark uses the original source pairs. C++ remains partial in the absence of trusted build context. Static candidate outcomes do not satisfy runtime or export requirements.
+
+Finalization Part 3 rechecked the saved Python original, candidate revision and four-test bundle against the database and regenerated the same package bytes. Sensitive path rejection and signature/identity checks are local contracts. Genuine Python 3.10 and 3.12 runtime receipts, held-out execution, and the actual verified ZIP remain pending for the saved job. The benchmark replay uses deterministic Ruff with zero provider calls.

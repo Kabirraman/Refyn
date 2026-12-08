@@ -25,6 +25,24 @@ from .verification import bundle_digest, is_test_path
 
 MAX_RECEIPT = 4_000_000
 MAX_PACKAGE = 36_000_000
+PRIVATE_PARTS = frozenset({".git", ".refyn-local", ".refyn-workspaces", ".ssh"})
+PRIVATE_NAMES = frozenset(
+    {".env", ".refyn-local-token", ".netrc", "_netrc", "id_rsa", "id_ed25519"}
+)
+PRIVATE_SUFFIXES = frozenset(
+    {".key", ".pem", ".pfx", ".p12", ".db", ".sqlite", ".sqlite3"}
+)
+
+
+def private_package_path(path):
+    parts = path.casefold().split("/")
+    name = parts[-1]
+    return (
+        bool(PRIVATE_PARTS.intersection(parts))
+        or name in PRIVATE_NAMES
+        or (name.startswith(".env.") and name not in {".env.example", ".env.sample"})
+        or Path(name).suffix in PRIVATE_SUFFIXES
+    )
 
 
 class Subject(Contract):
@@ -133,9 +151,9 @@ def decode_package(encoded):
     )
     tests = unpack(payload["tests"], 200, 512_000)
     if any(
-        SECRET.search(b.decode("utf8", errors="ignore"))
+        private_package_path(path) or SECRET.search(b.decode("utf8", errors="ignore"))
         for tree in (original, candidate, tests)
-        for b in tree.values()
+        for path, b in tree.items()
     ):
         raise ValueError("Sensitive content is not eligible for Actions transfer")
     changed = {p for p in original if original[p] != candidate.get(p)}

@@ -35,3 +35,14 @@ The optional trusted_local mode uses the same operator registry and the existing
 ## Read the evidence
 
 The run writes raw.json and comparison.md to benchmarks/results unless overridden with --output. The Benchmarks page reads the recorded JSON and charts measured values, with case-level outcomes and a raw JSON download. JSON includes source and test hashes, candidate text, scanner and runtime details, per-stage timing and request provenance. Static counts use Ruff modernization rules and Bandit, complexity uses Radon block-score sums, and maintainability uses Radon's index. Resolved findings and net reduction are separate metrics. The sandbox success denominator includes only complete sandbox evaluations. The repair success denominator includes fixtures with a sandbox-evaluated repair. Missing measurements are null, and totals from different incomplete subsets do not establish an uplift between approaches.
+
+## Finalization Part 3 offline replay
+
+The deterministic replay reproduced all 22 candidate hashes, frozen test hashes and static metrics from the published results. It resolved 13 findings and introduced zero security findings, with zero complexity and maintainability delta. It recorded 19.980 seconds across the Ruff arm and zero API calls or tokens. Direct and hybrid rows are unexecuted in this replay, and the original report preserves the earlier quota-blocked attempt. Baseline and candidate runtime counts, branch coverage, verified rates and repair outcomes remain pending. The separate five-language static benchmark remains available.
+
+~~~powershell
+$env:REFYN_BENCH_RUNTIME = 'pending'
+.\.venv\Scripts\python.exe -m benchmarks.run --max-requests 0 --output .refyn-local/part3-final-ruff
+~~~
+
+For a later live comparison after model availability, quota and source-sharing approval are confirmed, use the same command with a positive bounded --max-requests value and a new output directory. The harness reads applicable validated caches and stops when the budget or provider quota is exhausted. Run held-out verification using the existing [private Actions handoff](RUNTIME_RELEASE.md#execute-the-22-deterministic-benchmark-candidates-and-held-out-tests).

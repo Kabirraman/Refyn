@@ -48,8 +48,13 @@ class WorkflowIntegration(unittest.IsolatedAsyncioTestCase):
                 encoding="utf8",
             )
             (self.src / "client.js").write_text("const value = 1;", encoding="utf8")
-            (self.src / ".env").write_text("EXAMPLE=private-fixture")
-            repo.index.add(["module.py", "client.js", ".env"])
+            paths = ["module.py", "client.js"]
+            # Exercise export filtering on the local receipt path. The Actions
+            # transfer success fixture must contain only shareable artifacts.
+            if self._testMethodName == "test_verified_approval_export_and_tampering":
+                (self.src / ".env").write_text("EXAMPLE=private-fixture")
+                paths.append(".env")
+            repo.index.add(paths)
             repo.index.commit("Controlled integration fixture")
         self.accounts = {
             hashlib.sha256(t.encode()).hexdigest(): owner
