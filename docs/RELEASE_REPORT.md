@@ -123,3 +123,9 @@ Creating the requested draft PR was not possible through the connected GitHub AP
 No confirmed release-blocking application defect was found by the final local tests. Production release gates that require external execution remain open. The local development readiness statement does not imply production readiness.
 
 Exact local commands remain `setup.bat` and `start.bat`; the validated live console is `http://localhost:3000`. See the [requirements matrix](REQUIREMENTS_TRACEABILITY.md), [runtime handoff](RUNTIME_RELEASE.md), [benchmark report](BENCHMARKS.md) and [implementation status](../IMPLEMENTATION_STATUS.md).
+
+### Verified release artifact
+
+The project owner approved exact revision `3-b7c3830d581140538ccd282b4563d00c591be68c97b0693a534b19b19fe9162e` through the authenticated approval endpoint. Refyn generated a 1,824-byte verified ZIP with SHA-256 `70951bd1cecae0be5bdb307ec7b319f162b3aa8aaf11f540779d0e329e37d5f5`. The archive contains two Python source files plus its manifest and report. Both files matched the approved candidate byte for byte, the manifest matched the candidate and per-file SHA-256 values, and the report matched the frozen bundle and signed run. The archive entry allowlist and sensitive-content scan passed. The original snapshot, frozen tests and earlier failed signed receipt matched their prior hashes after export. The ZIP is stored locally and excluded from Git.
+
+Private Actions run 48167014851 compiled both revisions and passed 27/27 tests on Python 3.10 and 3.12. Statement coverage was 33/33 and 32/32 respectively. Branch coverage was 2/2 in each runtime. Refyn authenticated and ingested the receipt, persisted SANDBOX_VERIFIED before approval, and retained the earlier 26/27 failed attempt. Ruff went from 8 to 1 with 7 resolved and no new findings. This evidence applies to one saved Python revision.

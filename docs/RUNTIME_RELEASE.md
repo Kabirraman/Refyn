@@ -111,3 +111,15 @@ Ruff, Bandit and Radon completed before and after on the one modified production
 ### Explicit read mode repair
 
 Ruff UP015 reproduced the removal of the explicit read mode when fixing a standalone source snippet. The deterministic bounded repair of the previously cleaned candidate restores the original call and leaves it in place through candidate publication. Static review reported 8 to 1 Ruff findings, with UP015 remaining. Revision 3 and its freshly prepared package are pending operator approval. The original snapshot and frozen tests match the approved package byte for byte. The earlier regression result and signed receipt remain on record.
+
+### Revision 3 runtime result
+
+Private Actions run 48167014851 passed. Both compilation checks passed and both runtimes passed 27/27 tests. Baseline statement coverage was 33/33 and candidate statement coverage was 32/32. Branch coverage was 2/2 on each runtime. Runner durations were 0.232 seconds and 0.296 seconds respectively. Ruff findings went from 8 to 1, with 7 resolved and 0 introduced. The retained finding is UP015.
+
+The signed receipt SHA-256 is 6989087fc004b8aca5a49a41045bbf9e983f2cba255735015a0d440218577cfd. Refyn authenticated it and persisted SANDBOX_VERIFIED, with successful original, candidate and frozen test bundle integrity checks. The previous failed revision remains in the persisted attempt history and its receipt is retained separately. A verified ZIP request returned HTTP 409 before revision approval. Exact revision approval and the actual ZIP check remain pending.
+
+### Verified release artifact
+
+The project owner approved exact revision `3-b7c3830d581140538ccd282b4563d00c591be68c97b0693a534b19b19fe9162e` through the authenticated approval endpoint. Refyn generated a 1,824-byte verified ZIP with SHA-256 `70951bd1cecae0be5bdb307ec7b319f162b3aa8aaf11f540779d0e329e37d5f5`. The archive contains two Python source files plus its manifest and report. Both files matched the approved candidate byte for byte, the manifest matched the candidate and per-file SHA-256 values, and the report matched the frozen bundle and signed run. The archive entry allowlist and sensitive-content scan passed. The original snapshot, frozen tests and earlier failed signed receipt matched their prior hashes after export. The ZIP is stored locally and excluded from Git.
+
+Private Actions run 48167014851 compiled both revisions and passed 27/27 tests on Python 3.10 and 3.12. Statement coverage was 33/33 and 32/32 respectively. Branch coverage was 2/2 in each runtime. Refyn authenticated and ingested the receipt, persisted SANDBOX_VERIFIED before approval, and retained the earlier 26/27 failed attempt. Ruff went from 8 to 1 with 7 resolved and no new findings. This evidence applies to one saved Python revision.

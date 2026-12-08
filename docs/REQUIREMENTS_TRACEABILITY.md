@@ -150,3 +150,9 @@ The following evidence is from this final pass. `LOCAL_PASS` is not equivalent t
 | Deployment-dependent | Hosted workflow results for the final commit, TLS/secrets provisioning, deployment smoke, reference capacity and production recovery targets. |
 
 The application is suitable for local development and static candidate review with the current Windows services and configuration. It is not production-ready; the saved candidate cannot be approved for verified ZIP export until genuine sandbox evidence succeeds.
+
+### Verified release artifact
+
+The project owner approved exact revision `3-b7c3830d581140538ccd282b4563d00c591be68c97b0693a534b19b19fe9162e` through the authenticated approval endpoint. Refyn generated a 1,824-byte verified ZIP with SHA-256 `70951bd1cecae0be5bdb307ec7b319f162b3aa8aaf11f540779d0e329e37d5f5`. The archive contains two Python source files plus its manifest and report. Both files matched the approved candidate byte for byte, the manifest matched the candidate and per-file SHA-256 values, and the report matched the frozen bundle and signed run. The archive entry allowlist and sensitive-content scan passed. The original snapshot, frozen tests and earlier failed signed receipt matched their prior hashes after export. The ZIP is stored locally and excluded from Git.
+
+Private Actions run 48167014851 compiled both revisions and passed 27/27 tests on Python 3.10 and 3.12. Statement coverage was 33/33 and 32/32 respectively. Branch coverage was 2/2 in each runtime. Refyn authenticated and ingested the receipt, persisted SANDBOX_VERIFIED before approval, and retained the earlier 26/27 failed attempt. Ruff went from 8 to 1 with 7 resolved and no new findings. This evidence applies to one saved Python revision.
