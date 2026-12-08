@@ -385,7 +385,7 @@ def create_app(engine=None, accounts=None):
 
     @app.get("/api/v1/workspace/settings")
     def workspace_settings(request: Request):
-        from .repository import allowlist, budget
+        from .repository import allowlist, repository_limits
 
         with engine.connect() as db:
             approved = (
@@ -408,11 +408,7 @@ def create_app(engine=None, accounts=None):
             "execution_backend": os.getenv("REFYN_EXECUTION_BACKEND", "pending"),
             "repository_approvals": approved,
             "configured_allowlist": sorted(allowlist()),
-            "limits": {
-                "bytes": budget("MAX_REPO_BYTES", 10 * 1024 * 1024),
-                "files": budget("MAX_FILES", 30),
-                "lines": budget("MAX_LINES", 3000),
-            },
+            "limits": repository_limits(),
         }
 
     def owned(request):

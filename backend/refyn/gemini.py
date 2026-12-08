@@ -330,7 +330,7 @@ class Gemini:
                 raise WorkflowError(code) from failure
             delay = max(
                 retry_hint or 0,
-                random.uniform(0.5, 1) * min(self.backoff_cap, 2 ** (index + 1)),
+                random.uniform(0.5, 1) * min(self.backoff_cap, 2 ** (index + 1)),  # nosec B311  # Retry timing jitter only.
             )
             if delay > self.backoff_cap or (
                 self.deadline is not None and time.monotonic() + delay >= self.deadline

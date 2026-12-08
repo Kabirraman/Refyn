@@ -72,3 +72,12 @@ Latest gate decisions and executed checks are in [the release report](RELEASE_RE
 | FR-26, NFR-06 | Shared benchmark methodology, Actions artifacts, Codespaces port forwarding and gated GHCR publishing | Existing static benchmark evidence. Remote benchmark, image build, Compose smoke, Codespaces forwarding and publishing pending. |
 
 The Windows SQLite release drill measured 26.58 ms p95 for the authenticated projects endpoint across 100 requests from 10 concurrent clients, and passed restart and separate database restore. Reference-host performance and live PostgreSQL restoration remain pending. Remote Actions now defines the PostgreSQL restore and optional Gemini smoke checks.
+
+## Multi-language analysis phase
+
+| Scope | Status | Evidence |
+|---|---|---|
+| FR-02 and FR-03 | LOCAL_PASS | Clone and index budgets are independent of the AI context limit. Scoped counting, ignore handling, owner-bound retries and safe clone cleanup were exercised locally. |
+| FR-05 through FR-07 and FR-29 | LOCAL_PASS | Tree-sitter analysis and all five languages passed Windows fixtures. ESLint and TypeScript ESLint, PMD, Cppcheck, Semgrep and Lizard produced real evidence. Cppcheck runs in partial mode without build information. |
+| FR-31 | ANALYSIS_ONLY | JavaScript, TypeScript, Java and C++ support static analysis. Existing Python candidate and sandbox gates remain the only implementation of modernization and runtime verification. |
+| Runtime and live AI benchmark gates | PENDING | This phase exercised only static analysis and local application tests. |

@@ -1,6 +1,7 @@
 """Tree-sitter analysis with source-byte ranges and UTF-16 editor coordinates."""
 
 import ast
+from dataclasses import dataclass
 from functools import lru_cache
 from importlib import import_module
 from importlib.metadata import version
@@ -16,7 +17,7 @@ EXTENSIONS = {
     ".ts": "typescript",
     ".tsx": "tsx",
     ".java": "java",
-    **dict.fromkeys((".cc", ".cpp", ".cxx", ".hpp"), "cpp"),
+    **dict.fromkeys((".cc", ".cpp", ".cxx", ".hpp", ".hh", ".hxx", ".h"), "cpp"),
 }
 KINDS = {
     "python": {"class_definition": "class", "function_definition": "function"},
@@ -48,6 +49,46 @@ KINDS["typescript"] = {
     "method_signature": "method",
 }
 KINDS["tsx"] = KINDS["typescript"]
+
+
+@dataclass(frozen=True)
+class LanguageAdapter:
+    language: str
+    extensions: tuple[str, ...]
+    symbols: dict[str, str]
+    scanners: tuple[str, ...]
+    security_scanners: tuple[str, ...]
+    complexity_scanner: str
+    transformation: bool = False
+    runtime_verification: bool = False
+
+    def parser(self, grammar_key):
+        parser_language, version_number = grammar(grammar_key)
+        return Parser(parser_language), version_number
+
+
+ADAPTERS = {}
+for key, scanners, security, complexity in (
+    ("python", ("ruff", "bandit", "radon"), ("bandit",), "radon"),
+    ("javascript", ("eslint", "lizard", "semgrep"), ("semgrep",), "lizard"),
+    ("typescript", ("eslint", "lizard", "semgrep"), ("semgrep",), "lizard"),
+    ("java", ("pmd", "lizard", "semgrep"), ("semgrep",), "lizard"),
+    ("cpp", ("cppcheck", "lizard", "semgrep"), ("cppcheck", "semgrep"), "lizard"),
+):
+    ADAPTERS[key] = LanguageAdapter(
+        key,
+        tuple(
+            ext
+            for ext, grammar_key in EXTENSIONS.items()
+            if grammar_key == key or (key == "typescript" and grammar_key == "tsx")
+        ),
+        KINDS[key],
+        scanners,
+        security,
+        complexity,
+        key == "python",
+        key == "python",
+    )
 
 
 class Location(BaseModel):
@@ -99,8 +140,9 @@ def analyze(path: str, source: bytes) -> Analysis:
     key = language_of(path)
     if key is None:
         raise ValueError("Unsupported language")
-    language, grammar_version = grammar(key)
-    root = Parser(language).parse(source).root_node
+    adapter = ADAPTERS["typescript" if key == "tsx" else key]
+    parser, grammar_version = adapter.parser(key)
+    root = parser.parse(source).root_node
     if root.descendant_count > 100000:
         raise ValueError("Syntax tree exceeds analysis limit")
     text = source.decode("utf-8")
@@ -145,7 +187,7 @@ def analyze(path: str, source: bytes) -> Analysis:
     while stack:
         node, scope = stack.pop()
         field = node.child_by_field_name
-        kind = KINDS[key].get(node.type)
+        kind = adapter.symbols.get(node.type)
         name = field("name")
         if (
             key in {"tsx", "typescript", "javascript"}

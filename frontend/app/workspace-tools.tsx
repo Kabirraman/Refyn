@@ -15,7 +15,7 @@ const Editor = dynamic(() => loadMonaco().then(module => module.default));
 const DiffEditor = dynamic(() => loadMonaco().then(module => module.DiffEditor));
 type Data = Record<string, unknown>;
 type Source = { path: string; language: string; source: string };
-type Analysis = { snapshot: Data | null; files: { path: string; analysis: Data; scan: { findings: Finding[]; metrics: { maintainability_index:number; blocks:{name:string;complexity:number}[] } | null; status: Data } }[] };
+type Analysis = { snapshot: Data | null; files: { path: string; analysis: Data; scan: { findings: Finding[]; metrics: { maintainability_index:number|null; blocks:{name:string;complexity:number}[] } | null; status: Data } }[] };
 type Finding = { path: string; line: number; severity: string; tool: string; rule: string; message: string };
 type Receipt = { backend?:string; runtime?:string; compiled: boolean; passed: number; failed?:number; collected: number; coverage: number | null; coverage_summary?: { branch_percent?: number | null } };
 type Task = {id:string; priority:number; path:string; change:string; risk:string; testing:string[]; dependencies:string[]; references:string[]; strategy:string};
@@ -154,9 +154,14 @@ export function ImportRepository({ token, done }: { token: string; done: (id: st
     const fields = new FormData(form);
     const repository_url = fields.get("repository_url");
     const approve_for_analysis = fields.has("approve_for_analysis");
+    const scope = {
+      directories: String(fields.get("directories") || "").split(",").map(value=>value.trim()).filter(Boolean),
+      files: String(fields.get("files") || "").split(",").map(value=>value.trim()).filter(Boolean),
+      languages: fields.getAll("languages"),
+    };
     setBusy(true); setError("");
     try {
-      const response = await request("projects", token, { method: "POST", body: JSON.stringify({ repository_url, approve_for_analysis }) });
+      const response = await request("projects", token, { method: "POST", body: JSON.stringify({ repository_url, approve_for_analysis, scope }) });
       form.reset(); done((await response.json()).project_id);
     } catch (error) { setError(String(error)); }
     finally { setBusy(false); }
@@ -165,6 +170,13 @@ export function ImportRepository({ token, done }: { token: string; done: (id: st
     <label htmlFor="repository_url">Public GitHub repository URL</label>
     <div className="actions"><input id="repository_url" name="repository_url" type="url" placeholder="https://github.com/owner/repository" required />
     <Button type="submit" disabled={busy}>{busy ? "Queueing…" : "Import repository"}</Button></div>
+    <details><summary>Analysis scope</summary>
+      <label>Directories, separated by commas<input name="directories" placeholder="src, lib"/></label>
+      <label>Files, separated by commas<input name="files" placeholder="scripts/example.ts"/></label>
+      <label>Languages<select name="languages" multiple>
+        {["python","javascript","typescript","java","cpp"].map(language=><option key={language} value={language}>{language}</option>)}
+      </select></label>
+    </details>
     <label><input type="checkbox" name="approve_for_analysis"/> Approve this repository for static analysis only</label>
     {error && <p role="alert">{error}</p>}
   </form>;

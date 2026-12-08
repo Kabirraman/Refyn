@@ -22,3 +22,24 @@ The endpoint returns 401 without credentials, 404 for another owner's job and 40
 ## Reproduction
 
 Run the backend unittest suite from the repository root. Run node --test tests/check-upstream.mjs and npm run build from frontend. These checks exercise application code and configuration. Production TLS, provider settings, Linux isolation and deployed infrastructure require separate evidence.
+
+## Bandit finding dispositions
+
+The CI command remains `python -m bandit -q -r backend` with its default exit status. The application scans imported source with `--ignore-nosec` because repository comments are untrusted. CI still honors the individually reviewed annotations below.
+
+| Finding | Site | Disposition and rationale |
+|---|---|---|
+| B404 | `agents.py` import | Suppressed for the reviewed Ruff fix call below. |
+| B404 | `repository.py` import | Suppressed for the reviewed bare clone helper below. |
+| B404 | `runners.py` import | Suppressed for the three reviewed execution and cleanup calls below. |
+| B404 | `scanners.py` import | Suppressed for the reviewed static scanner call below. |
+| B603 | `agents.py`, `ruff_fix` | Hardened and suppressed. The running interpreter uses isolated module loading, fixed Ruff flags, two allowlisted rule selections and a private scratch file. The child receives an allowlisted environment, closed stdin, and a 30-second timeout. |
+| B603 | `repository.py`, `clone` | Hardened and suppressed. The fixed isolated helper gets a canonical, approved GitHub HTTPS URL. Git is selected from absolute operator PATH entries. The clone uses a public DNS pin, TLS verification, HTTPS-only transport, disabled redirects, proxies and credentials, and a bare repository with an empty template. The worker enforces time and disk budgets and reads objects through native Git with system and global configuration disabled. No checkout hooks, filters or submodules run. |
+| B603 | `runners.py`, Docker start | Hardened and suppressed. The local daemon receives a fixed executable path, fresh client configuration, a digest-pinned image, reviewed source and test hashes, and fixed arguments. A private parent directory protects host files. The mount is read-only with a validated path. The container has no network, a non-root UID, read-only root, dropped capabilities, no privilege gain and CPU, memory, PID and execution limits. |
+| B603 | `runners.py`, Docker cleanup | Hardened and suppressed. The same local Docker executable and isolated client configuration remove only the service-generated container name. Cleanup has a 10-second timeout. |
+| B603 | `runners.py`, trusted local probe | Hardened and suppressed. Opt-in execution requires exact operator-reviewed hashes and an absolute operator-selected interpreter. Windows requires an executable, which avoids implicit batch-file shell handling. The fixed probe uses isolated Python, a private workspace, an allowlisted environment and process-tree timeout cleanup. This mode grants development evidence only. |
+| B603 | `scanners.py`, Ruff and Bandit | Hardened and suppressed. The child uses the running interpreter in isolated mode with two application-defined modules and fixed arguments, a private neutral file, an allowlisted environment, closed stdin and a 30-second timeout. Radon runs in-process as a static analyzer. |
+| B311 | `gemini.py`, retry jitter | Suppressed. The value varies retry timing only. It has no role in credentials, signatures, or trust decisions. |
+| B108 | `runners.py`, Docker scratch | Suppressed. `/tmp` is a mount target inside each container. The separate tmpfs is capped at 64 MiB with `nosuid,nodev,noexec` and a sticky directory. Host scratch uses `TemporaryDirectory`. |
+
+All six subprocess calls explicitly disable shell execution. The service administrator controls its interpreter, installed tools and system executable directories. Live Docker enforcement and GitHub Actions results still require remote execution.

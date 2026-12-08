@@ -2,7 +2,7 @@
 
 import ast
 import difflib
-import subprocess
+import subprocess  # nosec B404  # Used for isolated Ruff fixes only.
 import sys
 import time
 import tempfile
@@ -14,7 +14,7 @@ from langsmith import tracing_context
 from .agent_contracts import Execution, Patch, Plan, Recommendations, TestBundle
 from .gemini import WorkflowError, SECRET
 from .ingestion import relative_path, snapshot_digest
-from .scanners import scan_python
+from .scanners import scan_python, scanner_environment
 from ._coverage_report import parse_coverage
 from .verification import (
     bundle_digest,
@@ -122,10 +122,12 @@ def safe_fix(source):
 
 
 def ruff_fix(source, rules):
+    if rules not in {"UP", "UP,F401"}:
+        raise WorkflowError("invalid_ruff_rules")
     with tempfile.TemporaryDirectory() as temp:
         file = Path(temp) / "source.py"
         file.write_bytes(source)
-        result = subprocess.run(
+        result = subprocess.run(  # nosec B603  # Fixed Ruff command with allowlisted rules.
             [
                 sys.executable,
                 "-I",
@@ -143,6 +145,9 @@ def ruff_fix(source, rules):
                 "source.py",
             ],
             cwd=temp,
+            env=scanner_environment(temp),
+            shell=False,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=30,
         )

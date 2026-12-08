@@ -46,8 +46,24 @@ function Repository({repo,theme}:{repo:Repo;theme:Theme}){
  const [tab,setTab]=useState("Overview"),[run,setRun]=useState(""),[error,setError]=useState("");
  const jobs=useData<Job[]>("projects/"+repo.id+"/jobs","",true);
  const picked=run||jobs?.data?.find(j=>j.modernization)?.id;
+ const failedImport=jobs?.data?.find(job=>!job.modernization&&job.status==="FAILED");
+ const [retrying,setRetrying]=useState(false);
+ async function retryImport(jobId:string) {
+  setRetrying(true);
+  setError("");
+  try {
+   const response=await request("imports/"+jobId+"/retry","",{method:"POST"});
+   const queued=await response.json();
+   location.hash="repositories/"+queued.project_id;
+  } catch (error) {
+   setError(String(error));
+  } finally {
+   setRetrying(false);
+  }
+ }
  return <><a href="#repositories" className="back-link"><ArrowLeft size={15}/> Repositories</a>
  <Heading title={name(repo.repository_url)} action={<a className="button-link" href={repo.repository_url.replace(/\.git$/,"")} target="_blank" rel="noreferrer">View on GitHub <ArrowUpRight size={14}/></a>}/>
+ {failedImport&&<button disabled={retrying} onClick={()=>void retryImport(failedImport.id)}>{retrying?"Retrying…":"Retry import"}</button>}
  <div className="repository-meta">{repo.analysis_status&&<Status value={repo.analysis_status}/>}<span><GitBranch size={15}/><code title={repo.commit_sha}>{repo.commit_sha?.slice(0,10)??"Commit pending"}</code></span><span>{repo.languages.map(label).join(", ")||"Languages pending"}</span><span>{repo.file_count} files</span></div>
  <nav className="tabs" aria-label="Repository sections">{repoTabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
  {["Overview","Files","Analysis"].includes(tab)&&<ProjectTools key={tab} id={repo.id} token="" view={tab} theme={theme} runId={picked} started={id=>{setRun(id);setTab("Activity");}}/>}

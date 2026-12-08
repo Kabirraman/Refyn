@@ -39,3 +39,19 @@ For batch verification with GitHub Actions, use the [saved-revision runtime rele
 The Benchmarks page shows the recorded 22-fixture comparison and lets you download the raw JSON. Run `python -m benchmarks.run --max-requests 0` from the repository root to evaluate Ruff and replay any valid local provider cache without spending quota. Set a positive request budget for live Gemini calls. Runtime evidence requires exact fixture review and a restricted runner. [Benchmark methodology and commands](docs/BENCHMARKS.md) · [Recorded comparison](benchmarks/results/comparison.md).
 
 See [API and local operations](docs/API.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md) and [implementation status](IMPLEMENTATION_STATUS.md).
+
+## Multi-language static analysis
+
+Imports default to 50 MiB for the clone and repository inventory, 300 indexed source files and 30,000 indexed lines. Configure MAX_CLONE_BYTES, MAX_REPO_BYTES, MAX_FILES and MAX_LINES separately. The AI context has its own REFYN_CONTEXT_BYTES limit. Existing explicit local limits remain in effect. Analysis scope can include directories, exact files and selected languages. A failed import can be retried from its repository page. The retry creates a fresh job while retaining the original history.
+
+Windows setup uses the checked-in Node lockfile for ESLint and TypeScript ESLint. It provisions pinned Lizard in the application virtual environment, downloads checksum-verified PMD and Cppcheck into the ignored Refyn scanner directory, and creates a separate locked environment for Semgrep. Java is required to run PMD. Scanner failures and missing dependencies appear in the per-file status.
+
+| Language | Structural analysis | Lint and security | Complexity | Modernization and runtime |
+|---|---|---|---|---|
+| Python | Tree-sitter and Python AST | Ruff and Bandit | Radon complexity and maintainability | Python workflow and existing reviewed runners |
+| JavaScript and JSX | Tree-sitter | ESLint and local Semgrep rules | Lizard | Analysis only |
+| TypeScript and TSX | Tree-sitter | ESLint, TypeScript ESLint and local Semgrep rules | Lizard | Analysis only |
+| Java | Tree-sitter | PMD and local Semgrep rules | Lizard | Analysis only |
+| C++ | Tree-sitter | Cppcheck and local Semgrep rules | Lizard | Analysis only |
+
+Java and TypeScript use source-level checks. Cppcheck reports PARTIAL when it runs without a compilation database and project include paths. The portable Linux backend can use operator-configured executables, and scanner dependencies missing from a container remain UNAVAILABLE. Refyn only passes individual source files to its configured scanners. It never runs imported builds, package scripts or scanner configurations.

@@ -35,3 +35,7 @@ tree-sitter-python==0.25.0
 tree-sitter-typescript==0.23.2
 google-genai==3.7.0
 langgraph==1.2.25
+lizard==1.17.31
+Pygments==2.21.0
+pathspec==0.12.1
+defusedxml==0.7.1
