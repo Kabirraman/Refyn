@@ -39,6 +39,8 @@ try {
         }
     }
 
+    & (Join-Path $PSScriptRoot 'scripts/setup-scanners.ps1')
+
     $needsEnv = !(Test-Path .env)
     $config = if ($needsEnv) {
         (Get-Content .env.example -Raw) -replace '(?m)^DATABASE_URL=[^\r\n]*', 'DATABASE_URL=sqlite:///./refyn-dev.sqlite3' -replace '(?m)^REFYN_APPROVED_REPOS=[^\r\n]*', 'REFYN_APPROVED_REPOS=pypa/sampleproject'

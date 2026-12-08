@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY backend backend
 COPY alembic.ini .
 COPY benchmarks/results/raw.json benchmarks/results/raw.json
+COPY benchmarks/results/multilanguage-static.json benchmarks/results/multilanguage-static.json
 RUN mkdir -p /workspace && chown refyn:refyn /workspace
 USER refyn
 CMD ["python", "-m", "uvicorn", "backend.refyn.api:create_app", "--factory", "--host", "0.0.0.0"]

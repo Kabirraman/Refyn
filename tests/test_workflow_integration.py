@@ -48,8 +48,13 @@ class WorkflowIntegration(unittest.IsolatedAsyncioTestCase):
                 encoding="utf8",
             )
             (self.src / "client.js").write_text("const value = 1;", encoding="utf8")
-            (self.src / ".env").write_text("EXAMPLE=private-fixture")
-            repo.index.add(["module.py", "client.js", ".env"])
+            paths = ["module.py", "client.js"]
+            # Exercise export filtering on the local receipt path. The Actions
+            # transfer success fixture must contain only shareable artifacts.
+            if self._testMethodName == "test_verified_approval_export_and_tampering":
+                (self.src / ".env").write_text("EXAMPLE=private-fixture")
+                paths.append(".env")
+            repo.index.add(paths)
             repo.index.commit("Controlled integration fixture")
         self.accounts = {
             hashlib.sha256(t.encode()).hexdigest(): owner
@@ -91,6 +96,94 @@ class WorkflowIntegration(unittest.IsolatedAsyncioTestCase):
             base_url="http://test",
             headers={"Authorization": "Bearer " + "a" * 32},
         )
+
+    async def test_multilanguage_mode_persists_an_unreleasable_partial_revision(self):
+        class StaticProvider(FakeGemini):
+            def ask(inner, role, instruction, data, schema):
+                if role == "analysis" and data["language"] != "python":
+                    evidence = data["evidence"][0]
+                    inner.js_reference = evidence["id"]
+                    return schema.model_validate(
+                        {
+                            "items": [
+                                {
+                                    "path": "client.js",
+                                    "line": evidence["line"],
+                                    "evidence_id": evidence["id"],
+                                    "recommendation": "Parenthesize the literal",
+                                }
+                            ]
+                        }
+                    )
+                if role == "planner":
+                    plan = super().ask(role, instruction, data, schema)
+                    return schema.model_validate(
+                        {
+                            "tasks": [
+                                plan.tasks[0].model_dump(),
+                                {
+                                    "id": "js",
+                                    "priority": 2,
+                                    "path": "client.js",
+                                    "references": [inner.js_reference],
+                                    "change": "Parenthesize the literal",
+                                    "risk": "high",
+                                    "dependencies": [],
+                                    "testing": ["Compare the value"],
+                                    "strategy": "contextual",
+                                },
+                            ]
+                        }
+                    )
+                if role == "transformer" and data["path"] == "client.js":
+                    raise AssertionError("High-risk task reached transformer")
+                return super().ask(role, instruction, data, schema)
+
+        self.assertEqual(
+            (await self.client.post(self.url + "/cancel")).status_code, 202
+        )
+        run_path = f"/api/v1/projects/{self.project}/runs"
+        mode = {"mode": "multilanguage"}
+        denied = await self.client.post(
+            run_path, json={**mode, "allow_provider_source": False}
+        )
+        self.assertEqual(denied.status_code, 422)
+        run = await self.client.post(
+            run_path, json={**mode, "allow_provider_source": True}
+        )
+        self.assertEqual(run.status_code, 202, run.text)
+        route = "/api/v1/jobs/" + run.json()["job_id"]
+        with (
+            patch("backend.refyn.agent_service.Gemini", StaticProvider),
+            patch(
+                "backend.refyn.agent_service.configured_runner",
+                side_effect=AssertionError("Static mode selected a runner"),
+            ),
+        ):
+            self.assertTrue(process_one(self.engine))
+        response = (await self.client.get(route + "/workflow")).json()
+        self.assertEqual(
+            response["status"], "PARTIAL_MODERNIZATION", response.get("error_code")
+        )
+        self.assertEqual(response["mode"], "multilanguage")
+        self.assertFalse(response["capabilities"]["python"]["runtime_verification"])
+        plan = (await self.client.get(route + "/plan")).json()
+        self.assertEqual(plan["task_reviews"]["js"]["risk"], "high")
+        self.assertIn("classified", plan["task_reviews"]["js"]["reason"])
+        report = (await self.client.get(route + "/verification")).json()
+        self.assertFalse(report["runtime_supported"])
+        self.assertIsNone(report["candidate"]["execution"])
+        self.assertEqual((await self.client.post(route + "/verify")).status_code, 409)
+        approval = {
+            "decision": "approve",
+            "revision_id": report["revision_id"],
+            "explanation": "review",
+        }
+        self.assertEqual(
+            (await self.client.post(route + "/approval", json=approval)).status_code,
+            409,
+        )
+        self.assertEqual((await self.client.get(route + "/export")).status_code, 409)
 
     async def pending(self):
         self.assertTrue(process_one(self.engine))

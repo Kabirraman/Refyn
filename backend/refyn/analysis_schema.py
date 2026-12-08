@@ -14,6 +14,8 @@ def register(metadata):
         Column("commit_sha", String),
         Column("source_hash", String),
         Column("complete_hash", String),
+        Column("scope", JSON),
+        Column("counts", JSON),
     )
     files = Table(
         "source_files",

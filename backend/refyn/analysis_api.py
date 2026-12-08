@@ -12,12 +12,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from .ingestion import approved_url, github_url, relative_path
-from .repository import allowlist
+from .repository import AnalysisScope, allowlist, repository_limits
 
 
 class ImportRequest(BaseModel):
     repository_url: str = Field(max_length=2048)
     approve_for_analysis: StrictBool = False
+    scope: AnalysisScope = Field(default_factory=AnalysisScope)
 
 
 class Queued(BaseModel):
@@ -39,6 +40,23 @@ def install(app, engine, error):
     from .persistence import insert_once, lock_owner
     from .events import log_event
     from .worker import workspace
+
+    @app.post("/api/v1/imports/preflight")
+    def preflight(body: ImportRequest, request: Request):
+        try:
+            url = github_url(body.repository_url)
+        except ValueError:
+            return error(
+                request,
+                422,
+                "invalid_repository_url",
+                "Use a public GitHub HTTPS repository",
+            )
+        return {
+            "repository_url": url,
+            "scope": body.scope,
+            "limits": repository_limits(),
+        }
 
     @app.post("/api/v1/projects", response_model=Queued, status_code=202)
     def queue(body: ImportRequest, request: Request):
@@ -105,7 +123,10 @@ def install(app, engine, error):
                 )
                 db.execute(
                     imports.insert().values(
-                        job_id=job_id, project_id=project_id, active_owner=owner
+                        job_id=job_id,
+                        project_id=project_id,
+                        active_owner=owner,
+                        scope=body.scope.model_dump(),
                     )
                 )
                 log_event(db, job_id, "import_requested", "QUEUED")
@@ -117,6 +138,33 @@ def install(app, engine, error):
                 "An import is already active for this owner",
             )
         return Queued(project_id=project_id, job_id=job_id)
+
+    @app.post("/api/v1/imports/{job_id}/retry", response_model=Queued, status_code=202)
+    def retry_import(
+        job_id: UUID, request: Request, scope: AnalysisScope | None = None
+    ):
+        with engine.connect() as db:
+            row = db.execute(
+                select(projects.c.repository_url, imports.c.scope)
+                .select_from(
+                    imports.join(projects).join(jobs, imports.c.job_id == jobs.c.id)
+                )
+                .where(
+                    imports.c.job_id == job_id,
+                    projects.c.owner_id == request.state.owner,
+                    projects.c.deleted_at.is_(None),
+                    jobs.c.status == "FAILED",
+                )
+            ).first()
+        if row is None:
+            return unavailable(request)
+        return queue(
+            ImportRequest(
+                repository_url=row.repository_url,
+                scope=scope or AnalysisScope.model_validate(row.scope or {}),
+            ),
+            request,
+        )
 
     def project_owned(db, project_id, request):
         return db.execute(
@@ -196,7 +244,11 @@ def install(app, engine, error):
             snapshot = (
                 db.execute(
                     select(
-                        imports.c.commit_sha, imports.c.source_hash, imports.c.job_id
+                        imports.c.commit_sha,
+                        imports.c.source_hash,
+                        imports.c.job_id,
+                        imports.c.scope,
+                        imports.c.counts,
                     ).where(imports.c.project_id == project_id)
                 )
                 .mappings()

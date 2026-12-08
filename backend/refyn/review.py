@@ -85,7 +85,11 @@ def checkpoints(db, job):
 
 def bound_evidence(db, job):
     history = checkpoints(db, job)
-    if not history or history[-1].get("status") != "SANDBOX_VERIFIED":
+    if (
+        not history
+        or history[-1].get("status") != "SANDBOX_VERIFIED"
+        or history[-1].get("mode") == "multilanguage"
+    ):
         raise Conflict("verification_required")
     s = history[-1]
     root = workspace()

@@ -107,10 +107,20 @@ def syntax_check(source, path, workspace=None):
         }
 
 
-def compare_scans(original, candidate, before, after):
+def compare_scans(
+    original,
+    candidate,
+    before,
+    after,
+    tools=("ruff", "bandit"),
+    complexity_tool="radon",
+):
     result = {}
-    for tool in ("ruff", "bandit"):
-        if any(report["status"].get(tool) != "completed" for report in (before, after)):
+    for tool in tools:
+        if any(
+            report["status"].get(tool) not in {"completed", "partial"}
+            for report in (before, after)
+        ):
             result[tool] = {"available": False}
             continue
 
@@ -119,37 +129,55 @@ def compare_scans(original, candidate, before, after):
             groups = {}
             for f in report["findings"]:
                 if f["tool"] == tool:
+                    if tool == "cppcheck" and f["rule"] == "checkersReport":
+                        continue  # Older imports stored this coverage note as a finding.
                     n = f["line"]
                     snippet = lines[n - 1].strip() if 1 <= n <= len(lines) else ""
-                    key = (f["rule"], f["message"], f["severity"], snippet)
+                    # These diagnostics name a declaration. Changes elsewhere
+                    # on the line do not change the declaration at that location.
+                    anchor = snippet
+                    if f.get("column") and (
+                        (
+                            tool == "eslint"
+                            and f["rule"]
+                            in {"no-unused-vars", "@typescript-eslint/no-unused-vars"}
+                        )
+                        or (tool == "cppcheck" and f["rule"] == "constVariable")
+                    ):
+                        anchor = (f["path"], n, f["column"])
+                    key = (f["rule"], f["message"], f["severity"], anchor)
                     groups.setdefault(key, []).append(f)
             return groups
 
         a, b = index(before, original), index(after, candidate)
         removed = [f for k, fs in a.items() for f in fs[len(b.get(k, [])) :]]
         added = [f for k, fs in b.items() for f in fs[len(a.get(k, [])) :]]
+        remaining = sum(min(len(fs), len(b.get(k, []))) for k, fs in a.items())
         result[tool] = {
             "available": True,
             "introduced": added,
             "resolved": removed,
-            "remaining": sum(min(len(fs), len(b.get(k, []))) for k, fs in a.items()),
+            "remaining": remaining,
         }
     old, new = before.get("metrics"), after.get("metrics")
     if (
         old is None
         or new is None
-        or any(s["status"].get("radon") != "completed" for s in (before, after))
+        or any(s["status"].get(complexity_tool) != "completed" for s in (before, after))
     ):
-        result["radon"] = {"available": False}
+        result[complexity_tool] = {"available": False}
     else:
-        result["radon"] = {
+        result[complexity_tool] = {
             "available": True,
             "before": old,
             "after": new,
             "complexity_delta": sum(x["complexity"] for x in new["blocks"])
             - sum(x["complexity"] for x in old["blocks"]),
             "maintainability_delta": new["maintainability_index"]
-            - old["maintainability_index"],
+            - old["maintainability_index"]
+            if new["maintainability_index"] is not None
+            and old["maintainability_index"] is not None
+            else None,
         }
     return result
 

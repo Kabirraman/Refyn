@@ -1,0 +1,5 @@
+{"rules":[
+ {"id":"javascript-dynamic-eval","languages":["javascript","typescript"],"pattern":"eval($EXPR)","message":"Avoid dynamic evaluation of strings.","severity":"WARNING"},
+ {"id":"java-insecure-random","languages":["java"],"pattern":"new java.util.Random(...)","message":"Use a cryptographic generator for security-sensitive randomness.","severity":"INFO"},
+ {"id":"cpp-unsafe-copy","languages":["cpp"],"pattern":"strcpy($DST, $SRC)","message":"Check destination capacity before copying a string.","severity":"WARNING"}
+]}

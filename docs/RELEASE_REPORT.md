@@ -1,62 +1,125 @@
-# Refyn release decision — 6 December 2026
+# Refyn multi-language release report
 
-**Withhold the restricted-access MVP release.** The runnable slice is an authenticated, read-only project console. No production workflow imports a repository and produces an approved artifact. All 31 functional requirements, 10 non-functional requirements and seven gates from SRS v2 have entries in [the traceability matrix](REQUIREMENTS_TRACEABILITY.md). A mapped entry alone carries no acceptance credit.
+## Release decision
 
-## Implemented and exercised
+Local development and static candidate review are supported. Hosted execution, production deployment, live Gemini comparison and genuine sandbox regression evidence remain open release gates.
 
-FR-01 covers authentication and owner checks on current routes. FR-19 has polling, stored stage/status/attempts and responsive console states. FR-24 has public liveness and schema-aware readiness for both console tables. FR-02–04 have tested URL, path, Git mode and snapshot digest primitives. FR-21 denies export even when a status says approved but revision evidence is missing. FR-22 and NFR-05 have SQLite project/job metadata durability evidence. NFR-06–08 have partial evidence for typed APIs, build tooling, keyboard interaction and request IDs. No implemented agent, approved export, parser service or production worker was found.
+## Measured static analysis
 
-## Checks executed on Windows
+Five hand-authored source pairs were run with Windows scanners. All five language classifications, all five seeded findings and all five candidate syntax checks passed. Across original and candidate scans, 28 scanner checks completed and two Cppcheck checks reported partial coverage without build data. The counts below reflect individual tool comparisons, including findings introduced by the reviewed static example. They do not imply behavioral equivalence.
 
-| Check | Evidence and scope |
+| Language | Detection target | Resolved / introduced for target scanner | Complexity change | Elapsed |
+|---|---|---:|---:|---:|
+| Python | Ruff UP006 | 2 / 0 | 0 Radon | 1.926 s |
+| JavaScript | ESLint no-var | 2 / 1 | 0 Lizard | 13.853 s |
+| TypeScript | TypeScript ESLint no-unused-vars | 1 / 0 | 0 Lizard | 13.519 s |
+| Java | PMD UnusedLocalVariable | 1 / 0 | 0 Lizard | 17.649 s |
+| C++ | Cppcheck arrayIndexOutOfBounds | 3 / 2 | 0 Lizard | 14.926 s |
+
+The saved result includes per-file findings, scanner versions where furnished, and before and after states. The original 22-fixture Python benchmark remains separate. [Five-language evidence](../benchmarks/results/multilanguage-static.json) · [Python benchmark report](../benchmarks/results/comparison.md).
+
+The public legacy-python-demo repository was statically imported with two indexed Python files and six safe Ruff findings. LoginProject was statically imported with five indexed JavaScript files. ESLint, Lizard and Semgrep completed on all five, and the configured rules returned zero findings there. The curated samples produced genuine positive findings. These live GitHub imports did not invoke a model or execute imported code.
+
+## Verification boundaries
+
+| Gate | Evidence |
 |---|---|
-| Python 3.13 backend and release suite | 16 tests passed in 21.96 s with deprecation warnings promoted to errors. Includes authentication, ownership, safe errors, paths, Git modes, snapshot collisions, benchmark evidence, denied export and local recovery. |
-| Static checks | Ruff passed for backend, tests and benchmark harness/probe. Bandit scanned backend including migration code and returned success with no reported findings. pip check found no broken requirements. These checks do not certify dependency or deployment security. |
-| Frontend | ESLint, strict TypeScript and the Next.js 16.5.0 webpack production build passed. One Node upstream-policy test passed across six configurations. |
-| Browser end to end | Two Edge tests passed in 5.8 s at 375 and 1280 px against the production frontend, its real proxy and FastAPI with isolated fixture records. Covered keyboard login, recorded run states, disconnect, errors and overflow. Both proxied health endpoints responded successfully. |
-| Migration and readiness | Applied Alembic revision 0001_console twice to a temporary SQLite database. Fresh unmigrated DB returned 503 readiness. Regression test confirmed a missing jobs table returns 503 while liveness returns 200. |
-| Restart and restore | Started a real Uvicorn process, checked an owned project and failed job, took a SQLite online backup, restarted the service, then restored to a separate DB and started another process. Metadata survived and export remained denied. No artifact store, approval history or worker lease recovery was exercised. |
-| CI/CD | Parsed both workflow YAML files. Added frontend, browser, lint, security, benchmark-image build and PostgreSQL migration jobs. Hosted Actions, registry publication, operator deployment and rollback were not executed. Local directory lacks a usable Git checkout, so this report is not associated with a verified commit SHA. |
-| Docker and PostgreSQL | Docker CLI, psql, pg_dump and pg_restore unavailable on PATH. Benchmark Docker image builds, container restrictions, Postgres migration and backup/restore were not executed locally. Application images, Compose deployment and TLS proxy configuration are missing. |
-| Migration workflow E2E / benchmark | Cannot run import → baseline → transform → verify → approve → export or a worker-driven failure/cancel path. Existing benchmark evidence covers 20 Ruff static runs and 12 of 20 findings resolved. Direct Gemini, hybrid, behavioral verification and repair success remain unmeasured. |
+| Source scope and security | Strict Bandit and Ruff, authenticated import preflight and retry, bounded paths and scanner options, isolated scanner environments and per-tool timeouts. |
+| Candidate and export | Existing tests exercise Python signed receipts, destructive changes to artifacts, authorization and approval. Five-language contract tests use mocked provider output. The mixed-language mode cannot launch runtime verification or publish a verified ZIP. |
+| Local Windows | Disposable SQLite and distinct loopback ports were used for the Windows lifecycle commands. |
+| PostgreSQL and hosted workflows | Jobs remain configured. Application credentials and existing databases were preserved. A disposable PostgreSQL server and hosted runs for this commit were unavailable. |
+| Live AI and sandbox | No Gemini calls or genuine container runs were made. Verified migration and regression rates remain pending. |
 
-## Commands for the implemented console
+See the [SRS addendum](SRS_ADDENDUM.md), [traceability matrix](REQUIREMENTS_TRACEABILITY.md) and [local implementation results](../IMPLEMENTATION_STATUS.md).
 
-From the repository root, create and activate a virtual environment. The release target is Python 3.12. This local audit used 3.13. Supply environment variables to the process using a secret store or shell. The application does not load .env.example. Configure DATABASE_URL, REFYN_TOKEN_OWNERS and the frontend build-time REFYN_API_ORIGIN as described in [API configuration](API.md). Use a new empty database for initial migration. Reconcile existing unversioned schemas before upgrading. The migration creates only projects and jobs.
+Local test results: 95 backend tests passed. Eight Edge browser tests passed against the Next.js production build and disposable API. Ruff, strict Bandit, frontend lint, TypeScript, the upstream Node test, and the Next.js build passed. Windows setup and the complete launch lifecycle passed against disposable SQLite.
 
-~~~sh
-python -m pip install -r backend/requirements.txt
-python -m alembic upgrade head
-python -m uvicorn backend.refyn.api:create_app --factory --host 127.0.0.1 --port 8000
-~~~
+## Risk-aware modernization follow-up
 
-In a second terminal:
+A read-only replay of the saved LoginProject plan verified the original snapshot hash and identified two manual tasks. The historical workflow rejected the entire run at the login mode-toggle task. The proposed request-body middleware change also requires review because it touches an authentication-sensitive file. Historical analysis latency was dominated by two 504 gateway timeouts and one 503 response. The replay used the saved plan and made zero Gemini calls. No fresh provider latency or runtime result is claimed.
 
-~~~sh
-cd frontend
-npm ci
-npm run lint
-npm run typecheck
-npm run build
-npm start -- --hostname 127.0.0.1
-~~~
+The follow-up passed 98 backend tests, eight Edge browser tests, Ruff, strict Bandit, frontend lint, TypeScript and the production build. The partial-candidate API integration test confirmed runtime verification, approval and export all returned HTTP 409.
 
-Check GET /api/v1/health/live and /api/v1/health/ready, then authenticate and read /api/v1/projects. The console requires existing owned records. For repeatable local browser tests, use python -m tests.browser_fixture **in place of** the normal API process, then run npx playwright test from frontend with a locally installed Playwright browser or BROWSER_CHANNEL=msedge. The test server binds to loopback and uses disposable fixture credentials. The reproducible migration/restart/restore drill runs with python -m unittest discover -s tests -p test_release.py -v.
+Finalization Part 1 validates all contextual edits against the same candidate base. An overlapping or ambiguous edit fails before any revision is written, and the workflow provides an explanation through the existing API. Multi-language review treats token and database indicators as security-sensitive. The saved LoginProject replay remains the evidence for that repository, with zero live requests and no new latency measurement.
 
-For a future Postgres deployment, apply the same Alembic command with a postgresql+psycopg URL. Take a consistent metadata backup with pg_dump -Fc and restore using pg_restore --exit-on-error into an empty isolated database. Supply connection parameters through protected configuration. Back up approved artifacts and their manifest at the same consistent revision, restore both, and verify hashes and authorization before cutover. No artifact backup implementation, scheduled backup, measured 24-hour RPO or four-hour RTO exists. Rollback of this initial migration drops both tables. Use a tested backup and an isolated restore target before any destructive operation.
+Finalization checks passed for 99 backend tests, seven targeted workflow tests, eight Edge browser tests, Ruff, strict Bandit, frontend lint, TypeScript and the production build.
 
-## Security and release gates
+## Finalization Part 2 static benchmark
 
-Bearer tokens remain valid until operator rotation. Ingress limits, quotas, production TLS, runner isolation, model secret handling, immutable tests and revision-specific approval all require deployment or implementation evidence. No public repository execution should be enabled. See [security review](SECURITY.md) and [benchmark evidence](../benchmarks/results/comparison.md).
+| Language | Scanner | Previous resolved / introduced | Rerun resolved / introduced |
+|---|---|---:|---:|
+| Python | Ruff | 2 / 0 | 2 / 0 |
+| JavaScript | ESLint | 2 / 1 | 1 / 0 |
+| TypeScript and TSX | ESLint | 1 / 0 | 1 / 0 |
+| Java | PMD | 1 / 0 | 1 / 0 |
+| C++ | Cppcheck | 3 / 2 | 1 / 0 |
 
-| Gate | Decision | Missing acceptance evidence |
-|---|---|---|
-| G1 Mandatory flows | Blocked | Repository ingestion, five-language parsing, planning, baseline, migration, repair and verified export. |
-| G2 Failed/cancelled export | Partial, open | HTTP denial tested on stored states. Worker-driven failure/cancellation followed by export denial remains untested. |
-| G3 Immutability | Blocked | Digest helpers pass. No frozen bundle and original integrity checks through a migration. |
-| G4 Isolation and access | Partial, open | Owner checks pass. No restricted runner or live container security exercise. |
-| G5 CI and security | Partial, open | Local checks pass. Hosted CI and deployment security review remain outstanding. |
-| G6 Deploy and recover | Partial, open | SQLite console migration/restart/restore passed. Production topology, PostgreSQL, approved artifacts, backup scheduling, rollback and worker recovery unverified. |
-| G7 Benchmarks | Partial, open | Published static Ruff evidence. Missing independent runtime evaluation and direct/hybrid comparison. |
+All five languages and seeded findings were detected, all five candidates parsed, and coverage was 28 completed and two partial checks. The source pairs are unchanged. JavaScript retains its unused function warning. Cppcheck retains the existing constVariable style finding and reports its checker count separately. Single-file Cppcheck has no trusted compile database or include graph. No runtime results were measured.
 
-No deployment, image publication or external push was performed.
+The JavaScript function is left in place because static evidence alone does not establish whether another script uses it. C++ const edits can affect overload resolution and callers, so the existing style finding remains visible. Automatic cleanup continues to use the existing validated Ruff fixes for Python.
+
+Public static imports completed against disposable SQLite. LoginProject indexed five JavaScript files and ran ESLint, Semgrep and Lizard. legacy-python-demo indexed two Python files and reported six safe Ruff opportunities. The VitalScan Python file scope indexed exactly backend/app/biomarkers.py and reported five safe Ruff opportunities. sampleproject indexed five Python files. Ruff, Bandit and Radon completed for all three Python imports. The broad VitalScan import was stopped after the scoped check passed. Saved LoginProject evidence and mocked workflow tests cover risk decisions without provider calls.
+
+Windows setup passed and the existing .env hash matched. An isolated source copy with physical Node dependencies passed start, status, authenticated workspace access, restart and clean shutdown using disposable SQLite. token.bat passed using an isolated DPAPI credential. The original development server kept its own process records and ports. A disposable PostgreSQL server and remote sandbox execution were unavailable for this phase.
+
+Final regression results: 101 backend tests passed, including the Windows release teardown, the real ESLint rejection fixture, and signed-evidence and export guards. Ruff, strict Bandit, frontend lint, TypeScript, production build and all eight Edge browser tests passed.
+
+Finalization Part 3 prepared an exact 3,448-byte private verification package for the saved Python candidate and verified its original, candidate, and frozen test hashes against a read-only database checkpoint. The disabled review draft has no execution authority. The public GitHub origin cannot dispatch the private saved-revision job. Actual Python 3.10 and 3.12 regression outcomes, branch coverage, held-out runtime and approved ZIP are pending. The offline Ruff replay reproduced all 22 hashes and static results with zero provider calls. See [the runtime handoff](RUNTIME_RELEASE.md).
+
+A fresh scan of the exact saved legacy_utils.py revision recorded Ruff 8 to 5 and zero newly introduced Bandit findings. Ruff, Bandit and Radon completed on both snapshots. The earlier Ruff 8-to-0 measurement came from a separate cleanup replay. The new disabled draft failed closed before the runner was constructed.
+
+Part 3 regression checks passed for 102 backend tests, 17 focused tests and eight Edge tests, plus Ruff, strict Bandit, frontend lint, TypeScript, the upstream policy test and the production build. The signed receipt and verified ZIP success paths in tests use simulated evidence.
+
+
+## Finalization Part 4 - local release audit (2026-12-09)
+
+### Decision
+
+Refyn is ready for local development, static analysis and reviewable candidate workflows on the validated Windows machine. It is not production-ready. The saved Python candidate remains `VERIFICATION_PENDING`; there is no genuine target-runtime receipt, branch coverage result, held-out result, revision approval or verified ZIP for that candidate.
+
+### Final evidence
+
+| Check | Outcome |
+|---|---|
+| Backend | 102 tests passed in 380.526 seconds using the existing Python 3.13.3 virtual environment and local-loopback permissions. |
+| Ruff / Bandit / dependencies | Ruff passed; strict `python -m bandit -q -r backend` passed with no unsuppressed findings; `pip check` found no broken requirements. |
+| Frontend | ESLint and TypeScript passed. Next.js production build passed after the restricted-shell attempt hit a generated `.next` write permission failure. |
+| Node policy test | 1 test passed. |
+| Live browser | Authenticated live UI smoke passed on six workspace sections at 375px and 1280px, then disconnected to login. No screenshots or videos were captured. |
+| Windows local | `setup.bat` applied Alembic migrations to isolated SQLite. The configured API, frontend, worker, PostgreSQL connection and scanner inventory reported ready. Four owned project rows were read without mutation. `start.bat` recognized the existing services and reused them. Existing services were not restarted or stopped. |
+| Python benchmark | Zero-budget run matched all 22 source/candidate hashes and static metrics in the prior Part 3 replay. Runtime mode stayed pending; every row is static_only; 20.206 seconds; zero API requests and tokens. |
+| Five-language scanner benchmark | All five languages detected, 28 checks completed and two Cppcheck checks partial without build context. Static evidence only. |
+| Git hygiene | No active `.env`, local database, virtual environment, workspace or runtime package is tracked. A credential-pattern scan of Git history printed no values and found no examined key/token formats. Pre-existing untracked `bandit-report.json` was preserved and excluded from changes. |
+
+The first zero-request benchmark attempt ran in the restricted shell and returned `host_compilation_failed` because compileall could not write temporary bytecode. That attempt was not counted as benchmark evidence. The rerun with required local filesystem permissions matched the preserved Part 3 candidate hashes and scanner metrics. The published benchmark results were not overwritten. No Gemini API call occurred.
+
+The configured Supabase/PostgreSQL service was reachable for read-only readiness checks. A disposable PostgreSQL migration, queue concurrency, backup and restoration integration run was not performed. SQLite setup and migration tests passed.
+
+### Five-language capability
+
+| Language | Parsing and symbols | Static/security/complexity | Candidate scope | Runtime and source export |
+|---|---|---|---|---|
+| Python | Tree-sitter and Python AST; fixture-tested | Ruff, Bandit and Radon | Full structured plan and candidate path; safe Ruff cleanup; exact-base validated edits | Restricted Python runner protocol exists; saved candidate has no real receipt and cannot be approved/exported yet |
+| JavaScript / JSX | Tree-sitter fixtures pass | ESLint, Semgrep, Lizard | Contextual static-review candidate; human review | Unsupported |
+| TypeScript / TSX | Tree-sitter TS/TSX fixtures pass | ESLint/TypeScript ESLint, Semgrep, Lizard | Contextual static-review candidate; human review | Unsupported |
+| Java | Tree-sitter fixture pass | PMD, Semgrep, Lizard | Contextual static-review candidate; human review | Unsupported |
+| C++ | Tree-sitter fixtures pass; ambiguous `.h` excluded | Cppcheck/Semgrep and Lizard; Cppcheck partial without build context | Contextual static-review candidate; human review | Unsupported |
+
+No multi-language runtime or verified source export is claimed. Static syntax, compilation and scanner results do not demonstrate behavior preservation.
+
+### GitHub and external checks
+
+Commit `64c9e8efd24eb4edb972a8328f2ca3c285144e3c` passed both hosted workflows: `Backend checks` (run `48155218405`) and `Console and database checks` (run `48155218504`). A follow-up report-only commit records these results. The saved-revision runtime workflow requires a private default-branch repository. The configured `Kabirraman/Refyn` repository is public, so it cannot run that saved candidate workflow without an operator-approved change to the repository execution boundary. No visibility change or merge was made.
+
+Creating the requested draft PR was not possible through the connected GitHub API (HTTP 403, resource not accessible to the integration); the in-app browser could not initialize in this session. Open [the compare page](https://github.com/Kabirraman/Refyn/compare/main...feature/multilanguage-analysis?expand=1), review the diff, and create a draft PR manually. No PR or merge is claimed.
+
+### Remaining release blockers and external limitations
+
+- **Runtime/export:** exact saved candidate needs reviewed, genuine Python 3.10 baseline and Python 3.12 candidate execution, branch coverage, held-out tests, signed evidence, revision approval and then the verified ZIP.
+- **Container/Actions:** local Docker is unavailable. Runner images, container limits and Actions container execution have not been tested for this final revision.
+- **Provider:** direct and hybrid benchmark arms were quota-blocked in the saved report. This audit made zero Gemini calls.
+- **Database/deployment:** no disposable PostgreSQL integration/restore exercise, production TLS/secret provisioning, host capacity check or deployment smoke was performed.
+
+No confirmed release-blocking application defect was found by the final local tests. Production release gates that require external execution remain open. The local development readiness statement does not imply production readiness.
+
+Exact local commands remain `setup.bat` and `start.bat`; the validated live console is `http://localhost:3000`. See the [requirements matrix](REQUIREMENTS_TRACEABILITY.md), [runtime handoff](RUNTIME_RELEASE.md), [benchmark report](BENCHMARKS.md) and [implementation status](../IMPLEMENTATION_STATUS.md).

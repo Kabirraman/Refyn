@@ -80,6 +80,11 @@ class GrammarTests(unittest.TestCase):
         self.assertTrue(invalid.status["bandit"].startswith("failed"))
         self.assertTrue(invalid.status["radon"].startswith("failed"))
 
+    def test_repository_comments_cannot_hide_bandit_findings(self):
+        source = b"import hashlib\nresult = hashlib.md5(b'fixture')  # nosec B324\n"
+        scan = scan_python("subject.py", source)
+        self.assertTrue(any(f.rule == "B324" for f in scan.findings))
+
 
 class ImportPipelineTests(unittest.IsolatedAsyncioTestCase):
     async def test_persisted_mixed_import(self):

@@ -16,7 +16,7 @@ if ($Action -eq 'Token') {
     exit 0
 }
 
-$stateDir = Join-Path $root '.refyn-local'
+$stateDir = if ($env:REFYN_LAUNCHER_STATE_DIR) { [IO.Path]::GetFullPath($env:REFYN_LAUNCHER_STATE_DIR) } else { Join-Path $root '.refyn-local' }
 [IO.Directory]::CreateDirectory($stateDir) | Out-Null
 $state = Join-Path $stateDir 'processes.json'
 $python = Join-Path $root '.venv/Scripts/python.exe'
@@ -91,7 +91,7 @@ function Start-Refyn {
         $deadline = (Get-Date).AddSeconds(90)
         do {
             foreach ($record in $records) {
-                if (!(Find-TrackedProcess $record)) { throw "$($record.service) exited. See .refyn-local/$($record.service).err.log." }
+                if (!(Find-TrackedProcess $record)) { throw "$($record.service) exited. See $stateDir/$($record.service).err.log." }
             }
             if ((Check-Http "$api/api/v1/health/ready") -and (Check-Http "$web/api/v1/health/ready") -and (Check-Http "$web/")) {
                 & $python -m scripts.local_check worker *> $null
@@ -103,7 +103,7 @@ function Start-Refyn {
             }
             Start-Sleep -Seconds 1
         } while ((Get-Date) -lt $deadline)
-        throw 'Startup timed out waiting for the API, frontend or worker. See logs in .refyn-local.'
+        throw 'Startup timed out waiting for the API, frontend or worker. See logs in $stateDir.'
     } catch {
         Stop-Refyn
         throw
@@ -138,6 +138,7 @@ function Show-Status {
         default { 'pending' }
     }
     Write-Host "Runtime verification: $backend"
+    if (Test-Path -LiteralPath $python) { & $python -m scripts.local_check scanners }
 }
 
 $guard = $null

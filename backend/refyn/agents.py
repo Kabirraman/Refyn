@@ -2,7 +2,9 @@
 
 import ast
 import difflib
-import subprocess
+import json
+import re
+import subprocess  # nosec B404  # Used for isolated Ruff fixes only.
 import sys
 import time
 import tempfile
@@ -14,7 +16,9 @@ from langsmith import tracing_context
 from .agent_contracts import Execution, Patch, Plan, Recommendations, TestBundle
 from .gemini import WorkflowError, SECRET
 from .ingestion import relative_path, snapshot_digest
-from .scanners import scan_python
+from .scanners import scan_python, scanner_environment
+from .intelligence import ADAPTERS, analyze, language_of
+from .static_tools import scan_source
 from ._coverage_report import parse_coverage
 from .verification import (
     bundle_digest,
@@ -27,6 +31,14 @@ from .verification import (
     test_diagnostics,
 )
 from .runners import VerificationPending
+
+
+SENSITIVE_SOURCE = re.compile(
+    r"authenticat|authoriz|password|passwd|bcrypt|argon2|\blogin\b|"
+    r"\bsign[_-]?in\b|credential|jwt|session|access[_-]?control|"
+    r"\btoken\b|database|\bsql\b|sequelize|mongoose|prisma",
+    re.IGNORECASE,
+)
 
 
 class Runner(Protocol):
@@ -42,6 +54,7 @@ class State(TypedDict, total=False):
     recommendations: list
     analysis_summary: dict
     plan: list
+    task_reviews: dict
     test_hash: str
     baseline: dict
     candidate: str
@@ -57,6 +70,8 @@ class State(TypedDict, total=False):
     verification_status: str
     failures: list[dict]
     event: str
+    test_recommendations: list
+    runtime_supported: bool
 
 
 def editable(path, data):
@@ -96,6 +111,45 @@ def editable(path, data):
         return False
 
 
+def static_candidate_editable(path, data, parsed):
+    parts = path.lower().split("/")
+    name = parts[-1]
+    if (
+        language_of(path) is None
+        or any(
+            p.startswith(".")
+            or p
+            in {
+                "test",
+                "tests",
+                "__tests__",
+                "testing",
+                "fixtures",
+                "scripts",
+                "migrations",
+            }
+            for p in parts
+        )
+        or name.startswith(("test", "conftest"))
+        or any(
+            marker in name
+            for marker in (
+                ".test.",
+                ".spec.",
+                "_test.",
+                "test.",
+                ".config.",
+                "credential",
+                "secret",
+            )
+        )
+        or not parsed
+        or parsed.get("diagnostics")
+    ):
+        return False
+    return not SECRET.search(data.decode("utf8"))
+
+
 def write_tree(root, files):
     root.mkdir(parents=True, exist_ok=False)
     for name, content in files.items():
@@ -122,10 +176,12 @@ def safe_fix(source):
 
 
 def ruff_fix(source, rules):
+    if rules not in {"UP", "UP,F401"}:
+        raise WorkflowError("invalid_ruff_rules")
     with tempfile.TemporaryDirectory() as temp:
         file = Path(temp) / "source.py"
         file.write_bytes(source)
-        result = subprocess.run(
+        result = subprocess.run(  # nosec B603  # Fixed Ruff command with allowlisted rules.
             [
                 sys.executable,
                 "-I",
@@ -143,6 +199,9 @@ def ruff_fix(source, rules):
                 "source.py",
             ],
             cwd=temp,
+            env=scanner_environment(temp),
+            shell=False,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=30,
         )
@@ -242,18 +301,30 @@ class Workflow:
         home,
         checkpoint,
         runner: Runner | None = None,
+        *,
+        multilanguage=False,
+        repository=None,
     ):
         self.provider = provider
         self.load_original = load_original
         self.original = load_original()
         self.original_hash = snapshot_digest(self.original)
         self.analysis = analysis
+        self.multilanguage = multilanguage
+        self.repository = repository or {}
         self.allowed = {
             p
             for p in analysis
             if p in self.original
-            and analysis[p]["language"] == "python"
-            and editable(p, self.original[p])
+            and (
+                editable(p, self.original[p])
+                if analysis[p]["language"] == "python"
+                else multilanguage
+                and analysis[p]["language"] in ADAPTERS
+                and static_candidate_editable(
+                    p, self.original[p], analysis[p].get("analysis")
+                )
+            )
         }
         self.home = home.resolve(strict=True)
         self.checkpoint = checkpoint
@@ -263,16 +334,26 @@ class Workflow:
 
     def analysis_agent(self, state):
         if not self.allowed:
-            raise WorkflowError("no_modernizable_python")
+            raise WorkflowError(
+                "no_modernizable_source"
+                if self.multilanguage
+                else "no_modernizable_python"
+            )
         items = []
         processed = []
         ruff_added = 0
         for path in sorted(self.allowed):
             row = self.analysis[path]
+            language = row["language"]
+            is_python = language == "python"
             parsed, scan = row.get("analysis"), row.get("scan")
-            if not parsed or not isinstance(parsed.get("python_ast"), dict):
+            if self.multilanguage and not is_python and not scan:
+                scan = scan_source(path, self.original[path], language).model_dump()
+            if not parsed or (
+                is_python and not isinstance(parsed.get("python_ast"), dict)
+            ):
                 raise WorkflowError("missing_analysis_context")
-            if (
+            if is_python and (
                 not scan
                 or not scan.get("metrics")
                 or any(
@@ -282,6 +363,7 @@ class Workflow:
             ):
                 raise WorkflowError("incomplete_original_scan")
             findings = scan["findings"]
+            metrics = scan.get("metrics") or {}
             safe = scan.get("safe_modernizations")
             if safe is None and any(
                 f["tool"] == "ruff" and f["rule"].startswith("UP") for f in findings
@@ -293,20 +375,31 @@ class Workflow:
                 safe = refreshed.safe_modernizations
             safe = {tuple(pair) for pair in safe or []}
             evidence = {}
+            seen_evidence = set()
             for obj in [
                 *parsed["symbols"],
                 *parsed["dependencies"],
                 *findings,
-                *scan["metrics"]["blocks"],
+                *parsed.get("diagnostics", []),
+                *metrics.get("blocks", []),
             ]:
+                fingerprint = json.dumps(obj, sort_keys=True)
+                if fingerprint in seen_evidence:
+                    continue
+                seen_evidence.add(fingerprint)
                 line = obj.get("line", obj.get("start_line", 1))
                 ref = f"e{len(self.refs) + 1}"
                 self.refs[ref] = (path, line)
                 evidence[ref] = {"id": ref, "line": line, "detail": obj}
+            if self.multilanguage and not evidence:
+                line = 1
+                ref = f"e{len(self.refs) + 1}"
+                self.refs[ref] = (path, line)
+                evidence[ref] = {"id": ref, "line": line, "detail": {"kind": "file"}}
             out = self.provider.ask(
                 "analysis",
-                "Review this original Python source and its static evidence for concrete, behavior-preserving "
-                "Python 3.12 modernization. Look for deprecated APIs, outdated syntax, legacy type annotations, "
+                f"Review this original {language} source and its static evidence for concrete, behavior-preserving "
+                "modernization. Use Python 3.12 for Python tasks. Look for deprecated APIs, outdated syntax, legacy type annotations, "
                 "maintainability and security findings. Prefer one actionable recommendation per issue. "
                 "Reference an existing evidence ID with its exact path and line. Explain a specific change and "
                 "preserve public contracts. Skip speculative typing or stylistic churn. Return an empty items "
@@ -315,8 +408,11 @@ class Workflow:
                     "path": path,
                     "source": self.original[path].decode(),
                     "evidence": list(evidence.values()),
-                    "ast": parsed["python_ast"],
-                    "maintainability": scan["metrics"]["maintainability_index"],
+                    "ast": parsed.get("python_ast"),
+                    "language": language,
+                    "repository": self.repository,
+                    "scanner_status": scan["status"],
+                    "maintainability": metrics.get("maintainability_index"),
                 },
                 Recommendations,
             )
@@ -335,6 +431,7 @@ class Workflow:
                         **rec.model_dump(),
                         "evidence": evidence[ref]["detail"],
                         "source": "gemini",
+                        "language": language,
                     },
                 )
             seen_ruff = set()
@@ -358,6 +455,7 @@ class Workflow:
                         "recommendation": detail["message"],
                         "evidence": detail,
                         "source": "ruff",
+                        "language": language,
                         "ruff_safe": True,
                     }
             items.extend(accepted.values())
@@ -380,7 +478,7 @@ class Workflow:
         tasks = (
             self.provider.ask(
                 "planner",
-                "Produce prioritized tasks in dependency order. Reference recommendation evidence IDs. Use ruff for safe UP fixes.",
+                "Produce prioritized tasks in dependency order. Reference recommendation evidence IDs. Use ruff for safe Python UP fixes. Include rationale and expected effect. Preserve runtime behavior and identify tests.",
                 {"recommendations": model_recs},
                 Plan,
             ).tasks
@@ -395,6 +493,10 @@ class Workflow:
                 or t.id in seen
                 or not set(t.dependencies) <= seen
                 or any(refs.get(r) != t.path for r in t.references)
+                or (
+                    t.strategy == "ruff"
+                    and self.analysis[t.path]["language"] != "python"
+                )
             ):
                 raise WorkflowError("invalid_plan_reference")
             seen.add(t.id)
@@ -428,9 +530,42 @@ class Workflow:
                 )
         if not plan:
             raise WorkflowError("empty_plan")
+        by_reference = {r["evidence_id"]: r for r in recs}
+        for task in plan:
+            references = [by_reference[ref] for ref in task["references"]]
+            task.update(
+                rationale=task.get("rationale") or references[0]["recommendation"],
+                expected_effect=task.get("expected_effect") or task["change"],
+                language=self.analysis[task["path"]]["language"],
+                locations=sorted({r["line"] for r in references}),
+                scanner_findings=[
+                    r["evidence"]
+                    for r in references
+                    if r.get("evidence", {}).get("tool")
+                ],
+                runtime_supported=not self.multilanguage,
+            )
         return {"plan": plan, "status": "BASELINING"}
 
     def test_agent(self, state):
+        if self.multilanguage:
+            recommendations = [
+                {
+                    "path": task["path"],
+                    "language": task["language"],
+                    "task": task["id"],
+                    "scenarios": task["testing"],
+                }
+                for task in state["plan"]
+            ]
+            write_tree(self.home / "generated-tests", {})
+            return {
+                "test_recommendations": recommendations,
+                "runtime_supported": False,
+                "test_hash": bundle_digest(self.original, {}),
+                "status": "BASELINING",
+            }
+
         for i, path in enumerate(sorted({t["path"] for t in state["plan"]})):
             feedback = None
             for attempt in range(2):
@@ -495,6 +630,8 @@ class Workflow:
             seen.add(normalized)
 
     def execute(self, runtime, sources):
+        if self.multilanguage:
+            raise VerificationPending("multilanguage_runtime_unsupported")
         if self.runner is None:
             raise VerificationPending("runtime_backend_unavailable")
         receipt = Execution.model_validate(
@@ -508,6 +645,12 @@ class Workflow:
         self.integrity(state)
         if state.get("candidate"):
             self.candidate_tree(state)
+        if self.multilanguage:
+            return {
+                "status": "VERIFYING" if state.get("candidate") else "TRANSFORMING",
+                "baseline": {},
+                "runtime_pending": "multilanguage_runtime_unsupported",
+            }
         test_hash = state["test_hash"]
         try:
             receipt = self.execute("3.10", self.original)
@@ -540,23 +683,85 @@ class Workflow:
         ):
             raise WorkflowError("test_integrity_failure")
 
+    def task_reviews(self, state):
+        recommendations = {
+            r["evidence_id"]: r for r in state.get("recommendations", [])
+        }
+        reviews = {}
+        for task in state["plan"]:
+            path = task["path"]
+            reasons = []
+            if task["risk"] == "high":
+                reasons.append(
+                    "The migration planner classified this task as high risk."
+                )
+            if any(
+                recommendations.get(ref, {}).get("risk") == "high"
+                for ref in task["references"]
+            ):
+                reasons.append("A referenced analysis recommendation is high risk.")
+            if SENSITIVE_SOURCE.search(path + "\n" + self.original[path].decode()):
+                reasons.append(
+                    "The file contains authentication or credential indicators."
+                )
+            if reasons:
+                reviews[task["id"]] = {"risk": "high", "reason": " ".join(reasons)}
+        # A contextual patch can edit anywhere in its file. Propagate both
+        # prerequisite and file protection until no other task is blocked.
+        while True:
+            count = len(reviews)
+            for task in state["plan"]:
+                if task["id"] in reviews:
+                    continue
+                dependencies = [dep for dep in task["dependencies"] if dep in reviews]
+                if dependencies:
+                    reviews[task["id"]] = {
+                        "risk": task["risk"],
+                        "reason": "Blocked by prerequisite " + ", ".join(dependencies),
+                    }
+            protected_paths = {
+                task["path"] for task in state["plan"] if task["id"] in reviews
+            }
+            for task in state["plan"]:
+                if task["id"] not in reviews and task["path"] in protected_paths:
+                    reviews[task["id"]] = {
+                        "risk": task["risk"],
+                        "reason": "Shares a file with a blocked task. Whole-file patches require review.",
+                    }
+            if len(reviews) == count:
+                break
+        return reviews
+
     def transformation_agent(self, state):
         self.integrity(state)
+        reviews = self.task_reviews(state) if self.multilanguage else {}
+        eligible = [task for task in state["plan"] if task["id"] not in reviews]
+        if self.multilanguage and not eligible:
+            return {
+                "status": "MANUAL_REVIEW_REQUIRED",
+                "task_reviews": reviews,
+                "verification_status": "BLOCKED",
+                "errors": [],
+            }
         attempt = state.get("attempt", 0) + 1
         if attempt > 3:
             raise WorkflowError("attempt_limit")
         candidate = dict(self.original)
-        planned = {t["path"] for t in state["plan"]}
+        planned = {t["path"] for t in eligible}
         if not planned <= self.allowed or any(is_test_path(path) for path in planned):
             raise WorkflowError("protected_file_modified")
         cleanup = {}
         for path in sorted(planned):
-            fixed = safe_fix(candidate[path])
-            tasks = [t for t in state["plan"] if t["path"] == path]
+            language = self.analysis[path]["language"]
+            fixed = (
+                safe_fix(candidate[path]) if language == "python" else candidate[path]
+            )
+            tasks = [t for t in eligible if t["path"] == path]
             if any(t["strategy"] == "contextual" for t in tasks) or attempt > 1:
                 out = self.provider.ask(
                     "transformer",
-                    "Return minimal exact-match edits on this file only. The base is the Ruff-fixed source. Preserve all test obligations.",
+                    f"Return minimal exact-match {language} edits on this file only. Preserve public behavior, evaluation order, "
+                    "scope, coercion and existing tests. Avoid ownership refactors or unsafe changes. The Python base may have Ruff fixes.",
                     {
                         "path": path,
                         "base": fixed.decode(),
@@ -571,23 +776,45 @@ class Workflow:
                     Patch,
                 )
                 text = fixed.decode()
+                spans = []
                 for edit in out.edits:
+                    start = text.find(edit.before)
                     if (
                         edit.path != path
                         or path not in self.allowed
-                        or text.count(edit.before) != 1
+                        or start < 0
+                        or text.find(edit.before, start + 1) >= 0
                     ):
                         raise WorkflowError("invalid_patch_target")
-                    text = text.replace(edit.before, edit.after, 1)
+                    if self.multilanguage and SENSITIVE_SOURCE.search(edit.after):
+                        raise WorkflowError("candidate_contains_sensitive_change")
+                    spans.append((start, start + len(edit.before), edit.after))
+                spans.sort()
+                if any(left[1] > right[0] for left, right in zip(spans, spans[1:])):
+                    raise WorkflowError("overlapping_patch_edits")
+                for start, end, replacement in reversed(spans):
+                    text = text[:start] + replacement + text[end:]
                 fixed = text.encode()
             if len(fixed) > len(self.original[path]) + 32768:
                 raise WorkflowError("patch_size_limit")
-            ast.parse(fixed)
-            if fixed != self.original[path]:
+            if SECRET.search(fixed.decode("utf8")):
+                raise WorkflowError("candidate_contains_sensitive_content")
+            if language == "python":
+                ast.parse(fixed)
+            elif analyze(path, fixed).diagnostics:
+                raise WorkflowError("candidate_syntax_error")
+            if language == "python" and fixed != self.original[path]:
                 fixed, cleanup[path] = cleanup_candidate(
                     path, self.original[path], fixed, self.analysis[path]["scan"]
                 )
             candidate[path] = fixed
+        if self.multilanguage and candidate == self.original:
+            return {
+                "status": "MANUAL_REVIEW_REQUIRED",
+                "task_reviews": reviews,
+                "verification_status": "BLOCKED",
+                "errors": [],
+            }
         revision = snapshot_digest(candidate)
         diff = "".join(
             line
@@ -609,6 +836,7 @@ class Workflow:
             "attempt": attempt,
             "diff": diff,
             "cleanup": cleanup,
+            "task_reviews": reviews,
         }
 
     def candidate_tree(self, state):
@@ -621,7 +849,12 @@ class Workflow:
             raise WorkflowError("revision_integrity_failure")
         changed = {p for p in disk if disk[p] != self.original[p]}
         if (
-            not changed <= {t["path"] for t in state["plan"]}
+            not changed
+            <= {
+                t["path"]
+                for t in state["plan"]
+                if t["id"] not in state.get("task_reviews", {})
+            }
             or not changed <= self.allowed
         ):
             raise WorkflowError("protected_file_modified")
@@ -633,6 +866,8 @@ class Workflow:
         errors = [] if changed else ["no_source_change"]
         if bundle_digest(disk, self.tests) != state["test_hash"]:
             raise WorkflowError("test_integrity_failure")
+        if self.multilanguage:
+            return self.static_review(state, disk, changed, errors)
         scans = {}
         comparisons = {}
         syntax = {}
@@ -761,6 +996,84 @@ class Workflow:
             "errors": errors,
         }
 
+    def static_review(self, state, disk, changed, errors):
+        scans, comparisons, syntax = {}, {}, {}
+        for path in sorted(changed):
+            language = self.analysis[path]["language"]
+            adapter = ADAPTERS[language]
+            parsed = analyze(path, disk[path])
+            syntax[path] = {
+                "grammar": parsed.language,
+                "valid": not parsed.diagnostics,
+                "diagnostics": [d.model_dump() for d in parsed.diagnostics],
+            }
+            if parsed.diagnostics:
+                errors.append("candidate_syntax_error:" + path)
+            old = self.analysis[path].get("scan")
+            if not old:
+                old = scan_source(path, self.original[path], language).model_dump()
+            after = scans[path] = scan_source(path, disk[path], language).model_dump()
+            tools = tuple(
+                tool for tool in adapter.scanners if tool != adapter.complexity_scanner
+            )
+            changes = comparisons[path] = compare_scans(
+                self.original[path],
+                disk[path],
+                old,
+                after,
+                tools,
+                adapter.complexity_scanner,
+            )
+            if any(
+                finding["severity"] == "error"
+                for tool in tools
+                if tool not in adapter.security_scanners
+                for finding in changes[tool].get("introduced", [])
+            ):
+                errors.append("new_static_error:" + path)
+            for tool in adapter.security_scanners:
+                if any(
+                    f["severity"] in {"high", "error"}
+                    for f in changes[tool].get("introduced", [])
+                ):
+                    errors.append("new_high_security_finding:" + path)
+        self.integrity(state)
+        self.candidate_tree(state)
+        incomplete = any(
+            not result["available"] or scans[path]["status"].get(tool) == "partial"
+            for path, changes in comparisons.items()
+            for tool, result in changes.items()
+        )
+        report = {
+            "scans": scans,
+            "comparisons": comparisons,
+            "syntax": {},
+            "tree_sitter_checks": syntax,
+            "execution": None,
+            "static_status": "FAILED"
+            if errors
+            else "PARTIAL"
+            if incomplete
+            else "COMPLETED",
+            "candidate_integrity": {"verified": True, "sha256": state["candidate"]},
+            "test_recommendations": state.get("test_recommendations", []),
+        }
+        return {
+            "status": ("TRANSFORMING" if state["attempt"] < 3 else "FAILED")
+            if errors
+            else "PARTIAL_MODERNIZATION"
+            if state.get("task_reviews") and changed
+            else "MANUAL_REVIEW_REQUIRED"
+            if state.get("task_reviews")
+            else "STATIC_REVIEW_READY",
+            "verification": report,
+            "verification_status": "FAILED" if errors else "BLOCKED",
+            "runtime_supported": False,
+            "runtime_pending": "multilanguage_runtime_unsupported",
+            "errors": errors,
+            "failures": failure_evidence(errors),
+        }
+
     def run(self, resume=None, start_at=None, verification_only=False):
         graph = StateGraph(State)
         roles = {
@@ -831,7 +1144,13 @@ class Workflow:
             graph.add_conditional_edges(
                 name,
                 lambda s, n=next_node: END
-                if s["status"] in {"FAILED", "BLOCKED_BASELINE", "NO_CHANGES_REQUIRED"}
+                if s["status"]
+                in {
+                    "FAILED",
+                    "BLOCKED_BASELINE",
+                    "NO_CHANGES_REQUIRED",
+                    "MANUAL_REVIEW_REQUIRED",
+                }
                 else n,
             )
         graph.add_conditional_edges(

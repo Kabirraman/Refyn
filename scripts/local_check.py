@@ -16,8 +16,17 @@ from backend.refyn.database import configured_engine
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("check", choices=["migrate", "database", "worker"])
+    parser.add_argument("check", choices=["migrate", "database", "worker", "scanners"])
     check = parser.parse_args().check
+    if check == "scanners":
+        from backend.refyn.scanner_inventory import scanner_inventory
+
+        for name, scanner in scanner_inventory()["tools"].items():
+            print(
+                f"{name}: {scanner['status']}"
+                + (f" ({scanner['version']})" if scanner["version"] else "")
+            )
+        return 0
     try:
         if check == "migrate":
             OwnerAuthentication(None, json.loads(os.environ["REFYN_TOKEN_OWNERS"]))

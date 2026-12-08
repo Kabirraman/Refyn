@@ -13,6 +13,8 @@ class Advice(Contract):
     line: int = Field(ge=1)
     evidence_id: str
     recommendation: str = Field(min_length=1, max_length=1200)
+    risk: Literal["low", "medium", "high"] = "medium"
+    suggested_tests: list[str] = Field(default_factory=list, max_length=8)
 
 
 class Recommendations(Contract):
@@ -29,6 +31,8 @@ class Task(Contract):
     dependencies: list[str] = Field(max_length=16)
     testing: list[str] = Field(min_length=1, max_length=16)
     strategy: Literal["ruff", "contextual"]
+    rationale: str = Field(default="", max_length=1000)
+    expected_effect: str = Field(default="", max_length=1000)
 
 
 class Plan(Contract):

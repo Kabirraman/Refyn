@@ -84,6 +84,28 @@ class ActionsEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity mismatch"):
             decode_package(mismatched)
 
+    def test_package_rejects_private_files_even_when_hashes_match(self):
+        for path in (
+            "config/.ENV.local",
+            "cache/events.sqlite3",
+            ".refyn-local-token",
+            "signing.pem",
+        ):
+            with self.subTest(path=path):
+                original = {**self.original, path: b"fixture"}
+                candidate = {**self.candidate, path: b"fixture"}
+                subject = self.subject.model_copy(
+                    update={
+                        "original_hash": snapshot_digest(original),
+                        "revision_id": "1-" + snapshot_digest(candidate),
+                        "bundle_hash": bundle_digest(original, self.tests),
+                    }
+                )
+                with self.assertRaisesRegex(ValueError, "Sensitive content"):
+                    decode_package(
+                        encode_package(subject, original, candidate, self.tests)
+                    )
+
     def test_signature_and_provenance_are_required(self):
         with self.assertRaisesRegex(VerificationPending, "evidence_pending"):
             self.runner().execute("3.10", self.original, self.tests)

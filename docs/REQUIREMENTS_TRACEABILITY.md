@@ -72,3 +72,81 @@ Latest gate decisions and executed checks are in [the release report](RELEASE_RE
 | FR-26, NFR-06 | Shared benchmark methodology, Actions artifacts, Codespaces port forwarding and gated GHCR publishing | Existing static benchmark evidence. Remote benchmark, image build, Compose smoke, Codespaces forwarding and publishing pending. |
 
 The Windows SQLite release drill measured 26.58 ms p95 for the authenticated projects endpoint across 100 requests from 10 concurrent clients, and passed restart and separate database restore. Reference-host performance and live PostgreSQL restoration remain pending. Remote Actions now defines the PostgreSQL restore and optional Gemini smoke checks.
+
+## Multi-language analysis phase
+
+| Scope | Status | Evidence |
+|---|---|---|
+| FR-02 and FR-03 | LOCAL_PASS | Clone and index budgets are independent of the AI context limit. Scoped counting, ignore handling, owner-bound retries and safe clone cleanup were exercised locally. |
+| FR-05 through FR-07 and FR-29 | LOCAL_PASS | Tree-sitter analysis and all five languages passed Windows fixtures. ESLint and TypeScript ESLint, PMD, Cppcheck, Semgrep and Lizard produced real evidence. Cppcheck runs in partial mode without build information. |
+| FR-31 | ANALYSIS_ONLY | JavaScript, TypeScript, Java and C++ support static analysis. Existing Python candidate and sandbox gates remain the only implementation of modernization and runtime verification. |
+| Runtime and live AI benchmark gates | PENDING | This phase exercised only static analysis and local application tests. |
+
+## Language-aware candidate review phase
+
+| Requirement | Evidence |
+|---|---|
+| FR-08, FR-12, FR-29 | Shared LangGraph processes all five languages in the opt-in review mode, validates evidence and edit targets, preserves tests and records hashed candidates and scanner deltas. Five-language fixtures use mocked structured responses. |
+| FR-10, FR-11, FR-13, FR-21 and FR-31 | The Python workflow retains its existing runtime and ZIP approval gates. The mixed-language review capability never grants runtime evidence or production approval. Static review is explicitly bounded under the v2 SRS verified Python scope. |
+| Live provider, sandbox and benchmark gates | Pending. No live Gemini calls or repository runtime execution in this phase. |
+
+## Product integration and release evidence
+
+| Scope | Evidence |
+|---|---|
+| FR-02, FR-03, FR-06, FR-07, FR-26 | Import preflight and counts, finding filters and test-source distinction, explicit scanner coverage, Settings inventory, and an independently measured five-language static benchmark. |
+| FR-21 and FR-31 | Language-aware review report and unchanged revision approval gate. Mixed-language review remains outside the verified runtime release path. |
+| Local startup | Setup and lifecycle use the existing Windows batch commands and expose scanner inventory. Launcher lifecycle exercised against disposable SQLite. |
+| Hosted verification gates | Remote CI and PostgreSQL integration are configured. No hosted result or production readiness is claimed. |
+
+Finalization Part 2 adds a comparison regression for unchanged ESLint bindings and old Cppcheck coverage summaries. The five-language scanner benchmark uses the original source pairs. C++ remains partial in the absence of trusted build context. Static candidate outcomes do not satisfy runtime or export requirements.
+
+Finalization Part 3 rechecked the saved Python original, candidate revision and four-test bundle against the database and regenerated the same package bytes. Sensitive path rejection and signature/identity checks are local contracts. Genuine Python 3.10 and 3.12 runtime receipts, held-out execution, and the actual verified ZIP remain pending for the saved job. The benchmark replay uses deterministic Ruff with zero provider calls.
+
+
+## Finalization Part 4 evidence (2026-12-09)
+
+The following evidence is from this final pass. `LOCAL_PASS` is not equivalent to sandbox verification or deployment readiness. Earlier phase counts are historical and are not added to the current suite count.
+
+| Area | Final status | Evidence and boundary |
+|---|---|---|
+| FR-01 authentication / ownership | LOCAL_PASS | Existing DPAPI token authenticated read-only live API access; browser login/disconnect and owner checks are covered by the 102-test suite. |
+| FR-02/03 ingestion limits and admission | LOCAL_PASS | Ingestion, SSRF, size, path and symlink regressions are in the backend suite. Earlier actual public repository imports remain recorded; the final pass did not queue or modify an import. |
+| FR-04/11 snapshot and frozen test integrity | LOCAL_PASS for integrity controls; saved runtime remains pending | Artifact and frozen bundle checks run in tests; actual saved legacy candidate/package hashes were rechecked in Part 3 and left untouched. |
+| FR-05/28/29/30 five-language parsing and symbols | LOCAL_PASS | Five grammar fixtures and malformed-source tests passed; final static benchmark detected all five languages. |
+| FR-06/07 scanner and complexity | LOCAL_PASS / PARTIAL as shown by tool evidence | Ruff, Bandit, Radon and language scanners are available. Final multi-language scanner replay recorded 28 completed and two partial checks; Cppcheck without build data remains partial. |
+| FR-08/12 planning, risk, transformations and cleanup | LOCAL_PASS for validated workflow and saved candidate | Structured contracts, risk routing, patch integrity and Ruff cleanup regressions passed. Multi-language edits remain review-only. |
+| FR-10/13/14/18 runtime tests, coverage and receipts | PENDING | Local compilation and parser tests do not supply actual target runtime tests, branch coverage or receipts for the saved job. |
+| FR-15/17 retries and failure handling | LOCAL_PASS | Provider timeouts, rate limits, schema errors and bounded repair/recovery covered by offline tests; no live Gemini request was made. |
+| FR-19 workspace/status reporting | LOCAL_PASS | Six live workspace sections passed browser checks at 375px and 1280px; API and frontend readiness returned ready. No screenshots were captured. |
+| FR-20/21 exact approval and verified export | CONTROL TESTED / SAVED REVISION BLOCKED | Signed evidence, stale revision, approval and ZIP tests passed with simulated receipts. The saved candidate still has no genuine sandbox receipts, approval or verified ZIP. |
+| FR-22/24 persistence and health | LOCAL_PASS for observed local operation | Live PostgreSQL connection/readiness and worker heartbeat passed. `setup.bat` applied migrations to a separate disposable SQLite database. No disposable PostgreSQL migration/restore run was available. |
+| FR-23 cancellation | CONTRACT TESTED | Cancellation and process cleanup assertions passed in local tests; Docker cancellation was not exercised. |
+| FR-25 retention/deletion | LOCAL_PASS | Unit/API and SQLite release tests passed. Production retention and restore schedules remain untested. |
+| FR-26 benchmark/report UI | LOCAL_PASS for recorded evidence | Saved JSON charts and API behavior are covered by prior browser tests; final offline Ruff replay itself made zero requests. |
+| FR-27 PR integration | FUTURE_SCOPE | Optional SRS requirement; this final development task creates a review PR but does not implement automated product-side PR creation. |
+| NFR-01/04/10 performance, capacity and production recovery | PARTIAL / PENDING | A SQLite test reported 36.82ms authenticated metadata p95 over 100 requests and 10 clients. It is not a reference-host or PostgreSQL metric. Production backup/restore and capacity remain open. |
+| NFR-06/07 toolchain and usability | LOCAL_PASS for checked local gates | Pinned `pip check`, Ruff, strict Bandit, ESLint, TypeScript, Next production build, upstream test and live responsive UI check passed. Hosted checks for the final commit follow push. |
+| NFR-09 no success without evidence | LOCAL_PASS | Missing runtime evidence remains PENDING; simulated receipt tests do not alter actual saved job state. |
+| G1-G7 release gates | NOT ALL PASSED | Gates requiring genuine runtime, remote isolation, hosted CI, deployment, backup/restore, or completed comparative runtime benchmark remain open. |
+
+### Final checks
+
+- Backend: 102 tests passed in 380.526 seconds with the existing `D:\Refyn\.venv` Python 3.13.3 interpreter and local loopback access.
+- Ruff: passed. Strict Bandit `python -m bandit -q -r backend`: passed with no unsuppressed findings. `pip check`: passed.
+- Frontend: ESLint and TypeScript passed; Next.js production build passed after the restricted-shell attempt encountered a generated `.next` directory permission error.
+- Node upstream policy test: one passed. Browser: authenticated live UI smoke passed for six sections at 375px and 1280px; disconnect returned to login. No screenshots or videos were captured.
+- Windows local app: `setup.bat` migrated an isolated SQLite file; default `status.bat` reported API, frontend, worker, PostgreSQL and scanners ready; `start.bat` idempotently recognized the running services. The already-running user services were not restarted or stopped.
+- Deterministic benchmark: 22/22 Ruff candidate hashes and all compared static metrics matched the saved Part 3 replay. Status for every fixture is `static_only`; 20.206 measured seconds, zero provider requests/tokens. Direct LLM and hybrid arms were not executed in this zero-budget rerun. Five-language static check: five languages, 28 completed and two partial checks.
+- Git hygiene: tracked paths contain no `.env`, local DB, workspace, venv, node_modules or private runtime package. History pattern scan printed no secret values and found no matches for the examined credential formats. The existing untracked `bandit-report.json` was preserved and not staged.
+
+### Remaining gates
+
+| Category | Remaining evidence |
+|---|---|
+| Docker-dependent | Build/run the runner and application images, test isolation/resource/cancellation behavior, real baseline/candidate Python 3.10/3.12 runs, coverage and held-out regressions. Docker is not installed locally. |
+| External credential / repository policy | Fresh Gemini benchmark calls require restored quota. The saved-revision workflow condition requires a private repository; the configured GitHub origin is public. No visibility change was made. |
+| PostgreSQL integration | Disposable PostgreSQL migration/worker concurrency and backup/restore tests. Live application readiness alone does not satisfy these checks. |
+| Deployment-dependent | Hosted workflow results for the final commit, TLS/secrets provisioning, deployment smoke, reference capacity and production recovery targets. |
+
+The application is suitable for local development and static candidate review with the current Windows services and configuration. It is not production-ready; the saved candidate cannot be approved for verified ZIP export until genuine sandbox evidence succeeds.

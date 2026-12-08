@@ -31,7 +31,7 @@ from .api import users
 
 
 class RunRequest(BaseModel):
-    mode: Literal["modernization"]
+    mode: Literal["modernization", "multilanguage"]
     allow_provider_source: StrictBool
     provider_model: str | None = Field(default=None, pattern=MODEL_PATTERN)
 
@@ -47,9 +47,20 @@ RESUMABLE_STAGES = {
     "transformation_agent": ("transform", None),
 }
 
+PATCH_ERRORS = {
+    "invalid_patch_target": "An edit did not uniquely match the planned file. No revision was created for this attempt.",
+    "overlapping_patch_edits": "Two edits overlap on the same source range. No revision was created for this attempt.",
+    "candidate_contains_sensitive_change": "A proposed edit involved security-sensitive code. Review the migration plan before changing this file manually.",
+}
+
 
 def resume_checkpoint(history, error_code):
-    if error_code not in RECOVERABLE_PROVIDER_ERRORS or not history:
+    if (
+        error_code
+        not in RECOVERABLE_PROVIDER_ERRORS
+        | {"high_risk_candidate_requires_manual_changes"}
+        or not history
+    ):
         return None
     failed = history[-1]
     route = RESUMABLE_STAGES.get(failed.get("event"))
@@ -99,7 +110,7 @@ def install(app, engine, error):
                     request,
                     422,
                     "provider_consent_required",
-                    "Authorize sending scoped Python context to Gemini",
+                    "Authorize sending scoped source context to Gemini",
                 )
             original = db.execute(
                 select(imports.c.complete_hash, jobs.c.status)
@@ -121,7 +132,11 @@ def install(app, engine, error):
                 select(source_files.c.path)
                 .where(
                     source_files.c.project_id == project_id,
-                    source_files.c.language == "python",
+                    (source_files.c.language == "python")
+                    if body.mode == "modernization"
+                    else source_files.c.language.in_(
+                        ("python", "javascript", "typescript", "java", "cpp")
+                    ),
                 )
                 .limit(1)
             ).first():
@@ -129,7 +144,7 @@ def install(app, engine, error):
                     request,
                     422,
                     "unsupported_modernization",
-                    "Python source is required",
+                    "Indexed source is required for the selected modernization mode",
                 )
             if db.execute(
                 select(imports.c.job_id).where(imports.c.active_owner == owner)
@@ -159,6 +174,7 @@ def install(app, engine, error):
                             checkpoints=[],
                             usage=[],
                             provider_model=model,
+                            mode=body.mode,
                         )
                     )
             except IntegrityError:
@@ -279,6 +295,7 @@ def install(app, engine, error):
                     jobs.c.status,
                     jobs.c.error_code,
                     agent_runs.c.provider_model,
+                    agent_runs.c.mode,
                 )
                 .select_from(agent_runs.join(jobs).join(projects))
                 .where(
@@ -293,13 +310,28 @@ def install(app, engine, error):
         row = history(job_id, request)
         if row is None:
             return error(request, 404, "job_not_found", "Job unavailable")
+        from .intelligence import ADAPTERS
+
         return {
             "status": row.status,
+            "mode": row.mode,
+            "capabilities": {
+                name: {
+                    "candidate_transformation": name == "python"
+                    or row.mode == "multilanguage",
+                    "deterministic_cleanup": name == "python",
+                    "runtime_verification": adapter.runtime_verification
+                    and row.mode == "modernization",
+                    "scanners": adapter.scanners,
+                }
+                for name, adapter in ADAPTERS.items()
+            },
             "provider_model": row.provider_model,
             "error_code": row.error_code,
             "resumable": row.status == "FAILED"
             and resume_checkpoint(row.checkpoints, row.error_code) is not None,
-            "error_message": PROVIDER_MESSAGES.get(row.error_code),
+            "error_message": PROVIDER_MESSAGES.get(row.error_code)
+            or PATCH_ERRORS.get(row.error_code),
             "message": "Analysis completed. No applicable modernization changes were identified."
             if row.status == "NO_CHANGES_REQUIRED"
             else None,
@@ -337,6 +369,7 @@ def install(app, engine, error):
         job_id: UUID, revision_id: str, request: Request, path: str | None = None
     ):
         from .agents import read_tree
+        from .intelligence import language_of
 
         from .worker import workspace
         from difflib import SequenceMatcher
@@ -385,6 +418,7 @@ def install(app, engine, error):
         return {
             "original": before,
             "candidate": after,
+            "language": language_of(path),
             "added": sum(j2 - j1 for tag, _, _, j1, j2 in changes if tag != "equal"),
             "removed": sum(i2 - i1 for tag, i1, i2, _, _ in changes if tag != "equal"),
         }
@@ -421,6 +455,10 @@ def install(app, engine, error):
             "errors": state.get("errors", []),
             "runtime_pending": state.get("runtime_pending") or None,
             "runtime_provenance": state.get("runtime_provenance"),
+            "runtime_supported": state.get(
+                "runtime_supported", row.mode != "multilanguage"
+            ),
+            "test_recommendations": state.get("test_recommendations", []),
         }
 
     @app.get("/api/v1/jobs/{job_id}/plan")
@@ -430,6 +468,9 @@ def install(app, engine, error):
             return error(request, 404, "job_not_found", "Job unavailable")
         return {
             "status": row.status,
+            "task_reviews": (
+                row.checkpoints[-1].get("task_reviews", {}) if row.checkpoints else {}
+            ),
             "tasks": next(
                 (s["plan"] for s in reversed(row.checkpoints) if "plan" in s), []
             ),
@@ -494,6 +535,7 @@ def process_agent(engine):
                 jobs.c.project_id,
                 jobs.c.status,
                 jobs.c.error_code,
+                agent_runs.c.mode,
                 agent_runs.c.checkpoints,
                 agent_runs.c.usage,
                 agent_runs.c.active_owner,
@@ -584,6 +626,9 @@ def process_agent(engine):
             "SANDBOX_VERIFIED",
             "LOCAL_DEVELOPMENT_PASSED",
             "VERIFICATION_PENDING",
+            "STATIC_REVIEW_READY",
+            "MANUAL_REVIEW_REQUIRED",
+            "PARTIAL_MODERNIZATION",
         }
         with engine.begin() as db:
             db.execute(select(jobs.c.id).where(jobs.c.id == job.id).with_for_update())
@@ -628,9 +673,9 @@ def process_agent(engine):
         source = root / str(job.project_id)
         with engine.connect() as db:
             expected = db.execute(
-                select(imports.c.complete_hash, imports.c.commit_sha).where(
-                    imports.c.project_id == job.project_id
-                )
+                select(
+                    imports.c.complete_hash, imports.c.commit_sha, imports.c.scope
+                ).where(imports.c.project_id == job.project_id)
             ).one()
             records = {
                 r.path: r._mapping
@@ -701,14 +746,18 @@ def process_agent(engine):
             url = db.execute(
                 select(projects.c.repository_url).where(projects.c.id == job.project_id)
             ).scalar_one()
-        runner = configured_runner(
-            job.project_id,
-            job.active_owner,
-            url,
-            expected.complete_hash,
-            cancelled,
-            job_id=job.id,
-            revision_id=resume.get("revision_id") if resume else None,
+        runner = (
+            None
+            if job.mode == "multilanguage"
+            else configured_runner(
+                job.project_id,
+                job.active_owner,
+                url,
+                expected.complete_hash,
+                cancelled,
+                job_id=job.id,
+                revision_id=resume.get("revision_id") if resume else None,
+            )
         )
         home = root / "agent-runs" / str(job.id)
         if not resume:
@@ -725,8 +774,9 @@ def process_agent(engine):
                     "job_id": str(job.id),
                     "original_sha": expected.commit_sha,
                     "original_hash": expected.complete_hash,
-                    "baseline_runtime": "3.10",
-                    "target_runtime": "3.12",
+                    "baseline_runtime": None if job.mode == "multilanguage" else "3.10",
+                    "target_runtime": None if job.mode == "multilanguage" else "3.12",
+                    "mode": job.mode,
                     **(
                         {"runtime_provenance": provenance}
                         if isinstance(provenance, dict)
@@ -737,7 +787,20 @@ def process_agent(engine):
             )
 
         with heartbeat(engine, agent_runs, job.id, agent_runs.c.heartbeat):
-            workflow = Workflow(provider, load, records, home, checkpoint, runner)
+            workflow = Workflow(
+                provider,
+                load,
+                records,
+                home,
+                checkpoint,
+                runner,
+                multilanguage=job.mode == "multilanguage",
+                repository={
+                    "url": url,
+                    "commit": expected.commit_sha,
+                    "scope": expected.scope or {},
+                },
+            )
             if job.status == "QUEUED_VERIFY_REPAIR":
                 workflow.candidate_tree(resume)
             workflow.run(

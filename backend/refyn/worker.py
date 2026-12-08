@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+from itertools import batched
 import json
 from .ingestion import snapshot_digest
 import os
@@ -31,8 +32,9 @@ from .persistence import insert_once
 from .intelligence import analyze
 from .events import log_event
 from .leases import heartbeat
-from .repository import ImportFailure, fetch_sources
-from .scanners import Finding, scan_python
+from .repository import AnalysisScope, ImportFailure, fetch_sources
+from .scanners import Finding
+from .static_tools import scan_source
 
 
 def workspace():
@@ -115,6 +117,15 @@ def process_one(engine):
             stage = Path(tmp)
             complete = {}
             with engine.connect() as db:
+                scope = db.execute(
+                    select(imports.c.scope).where(imports.c.job_id == job.job_id)
+                ).scalar_one()
+            counts = {}
+            options = {
+                "scope": AnalysisScope.model_validate(scope or {}),
+                "counts": counts,
+            }
+            with engine.connect() as db:
                 approved = db.execute(
                     select(repository_approvals.c.owner_id).where(
                         repository_approvals.c.owner_id == job.owner_id,
@@ -126,11 +137,11 @@ def process_one(engine):
                     "https://github.com/"
                 ).removesuffix(".git")
                 sha, manifest, sources = fetch_sources(
-                    job.repository_url, stage, complete, (key,)
+                    job.repository_url, stage, complete, (key,), **options
                 )
             else:
                 sha, manifest, sources = fetch_sources(
-                    job.repository_url, stage, complete
+                    job.repository_url, stage, complete, **options
                 )
             complete_hash = snapshot_digest(complete)
             store = stage / "sources"
@@ -162,34 +173,47 @@ def process_one(engine):
             records = []
             issues = []
             failed = False
-            for path, data in sources.items():
-                result = analyze(path, data)
-                scan = scan_python(path, data) if result.language == "python" else None
-                content_hash = hashlib.sha256(data).hexdigest()
-                records.append(
-                    dict(
-                        project_id=job.project_id,
-                        path=path,
-                        language=result.language,
-                        sha256=content_hash,
-                        analysis=result.model_dump(),
-                        scan=scan.model_dump() if scan else None,
+            for batch in batched(sources.items(), 16):
+                with engine.connect() as db:
+                    if (
+                        db.execute(
+                            select(imports.c.active_owner).where(
+                                imports.c.job_id == job.job_id
+                            )
+                        ).scalar_one()
+                        is None
+                    ):
+                        raise ImportFailure("worker_interrupted")
+                for path, data in batch:
+                    result = analyze(path, data)
+                    scan = scan_source(path, data, result.language)
+                    content_hash = hashlib.sha256(data).hexdigest()
+                    records.append(
+                        dict(
+                            project_id=job.project_id,
+                            path=path,
+                            language=result.language,
+                            sha256=content_hash,
+                            analysis=result.model_dump(),
+                            scan=scan.model_dump() if scan else None,
+                        )
                     )
-                )
-                if scan:
-                    issues.extend(scan.findings)
-                    failed |= any(v != "completed" for v in scan.status.values())
-                issues.extend(
-                    Finding(
-                        tool="tree-sitter",
-                        rule=d.kind,
-                        path=path,
-                        line=d.start_line,
-                        severity="error",
-                        message=d.name,
+                    if scan:
+                        issues.extend(scan.findings)
+                        failed |= result.language == "python" and any(
+                            v != "completed" for v in scan.status.values()
+                        )
+                    issues.extend(
+                        Finding(
+                            tool="tree-sitter",
+                            rule=d.kind,
+                            path=path,
+                            line=d.start_line,
+                            severity="error",
+                            message=d.name,
+                        )
+                        for d in result.diagnostics
                     )
-                    for d in result.diagnostics
-                )
             destination = root / str(job.project_id)
             with engine.begin() as db:
                 db.execute(
@@ -206,6 +230,7 @@ def process_one(engine):
                         commit_sha=sha,
                         source_hash=manifest,
                         complete_hash=complete_hash,
+                        counts=counts,
                     )
                 )
                 if acquired.rowcount != 1:
@@ -215,7 +240,11 @@ def process_one(engine):
                     db.execute(
                         findings.insert(),
                         [
-                            dict(id=uuid4(), job_id=job.job_id, **f.model_dump())
+                            dict(
+                                id=uuid4(),
+                                job_id=job.job_id,
+                                **f.model_dump(include=set(findings.c.keys())),
+                            )
                             for f in issues
                         ],
                     )

@@ -2,7 +2,7 @@
 
 import json
 import os
-import subprocess
+import subprocess  # nosec B404  # Reviewed fixtures run under explicit execution policies.
 import tempfile
 import time
 from pathlib import Path
@@ -96,14 +96,31 @@ class DockerRunner:
         )
         name = "refyn-fixture-" + uuid4().hex
         # Use the local daemon only and never forward worker credentials to the container.
-        env = {"PATH": os.defpath + ":/usr/local/bin", "HOME": str(Path.home())}
-        docker = ["docker", "--host", "unix:///var/run/docker.sock"]
+        binary = next(
+            (
+                path
+                for path in ("/usr/bin/docker", "/usr/local/bin/docker", "/bin/docker")
+                if Path(path).is_file() and os.access(path, os.X_OK)
+            ),
+            None,
+        )
+        if binary is None:
+            raise VerificationPending("docker_cli_unavailable")
+        docker = [binary, "--host", "unix:///var/run/docker.sock"]
         with tempfile.TemporaryDirectory(prefix="refyn-docker-") as directory:
-            root = Path(directory)
+            root = Path(directory) / "input"
+            if any(c in str(root) for c in (",", '"')):
+                raise WorkflowError("invalid_docker_mount_path")
+            env = {
+                "PATH": "/usr/bin:/bin:/usr/local/bin",
+                "HOME": directory,
+                "DOCKER_CONFIG": directory,
+            }
             write_tree(root / "source", sources)
             write_tree(root / "generated", generated_tests)
             for path in (root, *root.rglob("*")):
                 path.chmod(0o755 if path.is_dir() else 0o644)
+            scratch = "/tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777"  # nosec B108  # Container tmpfs mount target.
             command = docker + [
                 "run",
                 "--rm",
@@ -120,7 +137,7 @@ class DockerRunner:
                 "--pids-limit=128",
                 "--user=65534:65534",
                 "--tmpfs",
-                "/tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777",
+                scratch,
                 "--mount",
                 f"type=bind,source={root},target=/input,readonly",
                 image,
@@ -128,8 +145,9 @@ class DockerRunner:
             ]
             deadline = time.monotonic() + self.config.timeout_seconds
             try:
-                with subprocess.Popen(
+                with subprocess.Popen(  # nosec B603  # Pinned local Docker, exact review and fixed sandbox flags.
                     command,
+                    shell=False,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL,
                     stdin=subprocess.DEVNULL,
@@ -154,8 +172,9 @@ class DockerRunner:
                 raise VerificationPending("docker_cli_unavailable") from exc
             finally:
                 try:
-                    subprocess.run(
+                    subprocess.run(  # nosec B603  # Cleanup targets only the generated container name.
                         docker + ["rm", "-f", name],
+                        shell=False,
                         env=env,
                         stdin=subprocess.DEVNULL,
                         stdout=subprocess.DEVNULL,
@@ -197,7 +216,11 @@ class TrustedLocalRunner:
         executable = Path(
             os.getenv("REFYN_FIXTURE_PYTHON_" + runtime.replace(".", ""), "")
         )
-        if not executable.is_absolute() or not executable.is_file():
+        if (
+            not executable.is_absolute()
+            or not executable.is_file()
+            or (os.name == "nt" and executable.suffix.lower() != ".exe")
+        ):
             raise VerificationPending("fixture_interpreter_unavailable")
         timeout = int(os.getenv("REFYN_FIXTURE_TIMEOUT", "120"))
         if not 1 <= timeout <= 120:
@@ -230,8 +253,9 @@ class TrustedLocalRunner:
                 runtime,
             ]
             started = time.monotonic()
-            with subprocess.Popen(
+            with subprocess.Popen(  # nosec B603  # Operator interpreter runs only exact reviewed fixtures.
                 command,
+                shell=False,
                 cwd=root,
                 env=env,
                 stdin=subprocess.DEVNULL,
