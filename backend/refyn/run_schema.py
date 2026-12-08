@@ -14,4 +14,5 @@ def register_runs(metadata):
         Column("checkpoints", JSON, nullable=False),
         Column("usage", JSON, nullable=False),
         Column("provider_model", String(80)),
+        Column("mode", String(32), nullable=False, server_default="modernization"),
     )

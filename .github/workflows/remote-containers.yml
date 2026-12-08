@@ -51,7 +51,7 @@ jobs:
           docker exec -i "$POSTGRES_CONTAINER" pg_restore --exit-on-error -U postgres -d refyn_restored < postgres-backup.dump
           restored="$(docker exec "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d refyn_restored -Atc "SELECT id FROM users WHERE id = 'ci-backup-sentinel'")"
           test "$restored" = ci-backup-sentinel
-          test "$(docker exec "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d refyn_restored -Atc 'SELECT version_num FROM alembic_version')" = 0009_analysis_scope
+          test "$(docker exec "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d refyn_restored -Atc 'SELECT version_num FROM alembic_version')" = 0010_modernization_mode
       - name: Check signed runner transport on the reviewed Docker fixture
         run: |
           set -eu

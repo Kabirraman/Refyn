@@ -22,14 +22,17 @@ type Task = {id:string; priority:number; path:string; change:string; risk:string
 type FindingDelta = { available:boolean; introduced?:Finding[]; resolved?:Finding[]; remaining?:number };
 type CandidateEvidence = {
   execution: Receipt | null;
+  static_status?: string;
+  tree_sitter_checks?: Record<string, {grammar:string;valid:boolean}>;
+  candidate_integrity?: {verified:boolean;sha256:string};
   syntax?: Record<string, {ast:boolean; compiled:boolean; runtime:string}>;
   static_summary?: {available:boolean; original:number; resolved:number; introduced:number; remaining:number; candidate:number; net_reduction:number};
   cleanup?: Record<string, {passes:number; introduced_by_patch:Finding[]|null; resolved_by_cleanup:Finding[]|null; findings_before:number; findings_after:number}>;
-  comparisons?: Record<string, {ruff:FindingDelta; bandit:FindingDelta}>;
+  comparisons?: Record<string, Record<string,FindingDelta>>;
   test_bundle_integrity?: {verified:boolean; generated_file_count:number; sha256:string};
   test_diagnostics?: Record<string, {assertion_warnings:Finding[]; other_findings:Finding[]; scanner_status:Record<string,Record<string,string>>}>;
 };
-type Verification = { verification_status: string; revision_id: string | null; baseline: Receipt | null; candidate: CandidateEvidence | null; errors: string[]; runtime_pending: string | null; runtime_provenance?: {source:string; repository:string; run_id:string; run_attempt:string} } & Data;
+type Verification = { verification_status: string; revision_id: string | null; baseline: Receipt | null; candidate: CandidateEvidence | null; errors: string[]; runtime_pending: string | null; runtime_supported?:boolean; test_recommendations?:Data[]; runtime_provenance?: {source:string; repository:string; run_id:string; run_attempt:string} } & Data;
 
 export const MODEL_PREFERENCE = "refyn-gemini-model";
 function preferredModel() { return localStorage.getItem(MODEL_PREFERENCE) || undefined; }
@@ -219,6 +222,7 @@ export function ProjectTools({ id, token, started, view, theme, runId }: { id:st
   const [severity, setSeverity] = useState("");
   const [filter, setFilter] = useState("");
   const [consent, setConsent] = useState(false);
+  const [mode,setMode]=useState<"modernization"|"multilanguage">("modernization");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const base = "projects/" + id;
@@ -243,7 +247,7 @@ export function ProjectTools({ id, token, started, view, theme, runId }: { id:st
   async function start() {
     setBusy(true); setNotice("");
     try {
-      const response = await request(base + "/runs", token, { method: "POST", body: JSON.stringify({ mode: "modernization", allow_provider_source: consent, provider_model: preferredModel() }) });
+      const response = await request(base + "/runs", token, { method: "POST", body: JSON.stringify({ mode, allow_provider_source: consent, provider_model: preferredModel() }) });
       started((await response.json()).job_id);
     } catch (error) { setNotice(String(error)); }
     finally { setBusy(false); }
@@ -276,7 +280,7 @@ export function ProjectTools({ id, token, started, view, theme, runId }: { id:st
       </tbody></table></div></details>
       <details><summary>AI recommendations</summary>{engineAdvice?.length?<ul>{engineAdvice.map((advice,i)=><li key={i}><button className="link-button" onClick={()=>{setPath(advice.path);setLine(advice.line);setJump(true);}}>{advice.path}:{advice.line}</button><p>{advice.recommendation}</p></li>)}</ul>:<p>No recommendations recorded for this run.</p>}</details>
     </>}
-    {tab === "Overview" && <div className="panel panel-padding"><h2>Modernize Python code</h2><p>Generate and inspect a candidate revision from the imported snapshot.</p><div className="actions"><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Send scoped Python context to Gemini</label><Button disabled={busy||!consent||settings?.data?.provider_configured===false||!index?.data?.some(f=>f.language==="python")} onClick={start}>{busy?"Queueing...":"Start modernization"}</Button></div>{!index?.data?.some(f=>f.language==="python")&&<small>Modernization requires indexed Python source.</small>}{settings?.data?.provider_configured===false&&<p>Configure the Gemini key in the worker environment to start a run.</p>}</div>}
+    {tab === "Overview" && <div className="panel panel-padding"><h2>Modernize code</h2><p>Generate and inspect a candidate revision from the imported snapshot.</p><label>Workflow mode<select value={mode} onChange={e=>{setMode(e.target.value==="multilanguage"?"multilanguage":"modernization");setConsent(false);}}><option value="modernization">Python modernization</option><option value="multilanguage">Multi-language static review</option></select></label><div className="actions"><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Send scoped source context to Gemini</label><Button disabled={busy||!consent||settings?.data?.provider_configured===false||!index?.data?.some(f=>mode==="multilanguage"||f.language==="python")} onClick={start}>{busy?"Queueing...":"Start modernization"}</Button></div>{!index?.data?.some(f=>mode==="multilanguage"||f.language==="python")&&<small>This mode requires matching indexed source.</small>}{settings?.data?.provider_configured===false&&<p>Configure the Gemini key in the worker environment to start a run.</p>}</div>}
     {notice && <p role="alert">{notice}</p>}
   </div>;
 }
@@ -291,6 +295,11 @@ function StaticVerification({candidate}:{candidate:CandidateEvidence}) {
   const dockerCompiled=receipt?.backend==="docker"&&receipt.runtime==="3.12";
   return <div className="tools">
     <div className="section-title"><h2>Static verification</h2></div>
+    {candidate.static_status&&<div className="panel panel-padding">
+      <p>Static status · {candidate.static_status}</p>
+      {Object.entries(candidate.tree_sitter_checks??{}).map(([path,check])=><p key={path}><code>{path}</code> · {check.grammar} syntax {check.valid?"passed":"failed"}</p>)}
+      <p>Candidate integrity · {candidate.candidate_integrity?.verified?"Matched":"Unavailable"}</p>
+    </div>}
     <div className="panel table-scroll">
       {counts?.available?<table>
         <caption className="panel-padding">Ruff and Bandit findings in indexed Python production source</caption>
@@ -313,7 +322,7 @@ function StaticVerification({candidate}:{candidate:CandidateEvidence}) {
     </table></div></details>}
     {!!comparisons.length&&<details><summary>Resolved, introduced, and remaining findings by file</summary><div className="table-scroll"><table>
       <thead><tr><th>File</th><th>Tool</th><th>Resolved rules</th><th>Introduced rules</th><th>Remaining original</th></tr></thead>
-      <tbody>{comparisons.flatMap(([path,tools])=>(["ruff","bandit"] as const).map(tool=>{
+      <tbody>{comparisons.flatMap(([path,tools])=>Object.keys(tools).filter(tool=>tool!=="radon"&&tool!=="lizard").map(tool=>{
         const delta=tools[tool];
         return <tr key={path+tool}><td><code>{path}</code></td><td>{tool}</td><td>{delta?.available?delta.resolved?.map(f=>f.rule).join(", ")||"—":"Unavailable"}</td><td>{delta?.available?delta.introduced?.map(f=>f.rule).join(", ")||"—":"Unavailable"}</td><td>{delta?.remaining??"—"}</td></tr>;
       }))}</tbody>
@@ -340,7 +349,7 @@ export function RunTools({ id, token, view, theme = "dark" }: { id:string; token
   const [explanation, setExplanation] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const workflow = useData<{status: string; error_code?:string; error_message?:string; message?:string; resumable?:boolean; provider_model?:string; metrics: Record<string, number>; checkpoints: Data[]; provider_calls: Data[]}>(base + "/workflow", token, true);
+  const workflow = useData<{status: string; mode?:string; error_code?:string; error_message?:string; message?:string; resumable?:boolean; provider_model?:string; metrics: Record<string, number>; checkpoints: Data[]; provider_calls: Data[]}>(base + "/workflow", token, true);
   const events = useData<{id:number; event:string; at:string; status:string}[]>(tab === "Workflow" ? base + "/events" : "", token, true);
   const plan = useData<{ tasks: Task[] }>(tab === "Plan" ? base + "/plan" : "", token, true);
   const report = useData<Verification>(base + "/verification", token, true);
@@ -349,7 +358,7 @@ export function RunTools({ id, token, view, theme = "dark" }: { id:string; token
   const changed = useData<{ files: string[] }>(["Diff","Report"].includes(tab) ? compare : "", token);
   const selected = tab==="Diff" ? changed?.data?.files.includes(file) ? file : changed?.data?.files[0] : undefined;
   const runner=useData<{execution_backend:string}>(tab==="Report"||tab==="Verification"?"workspace/settings":"",token);
-  const pair = useData<{ original: string; candidate: string; added: number; removed: number }>(compare && selected ? compare + "&path=" + encodeURIComponent(selected) : "", token);
+  const pair = useData<{ original: string; candidate: string; added: number; removed: number; language?:string }>(compare && selected ? compare + "&path=" + encodeURIComponent(selected) : "", token);
   const status = workflow?.data?.status;
   const providerSettings=useData<{provider_model:string}>(status==="FAILED"?"workspace/settings":"",token);
   const [resumeModel,setResumeModel]=useState("");
@@ -378,11 +387,11 @@ export function RunTools({ id, token, view, theme = "dark" }: { id:string; token
   }
   async function retry() {
     const model=preferredModel();
-    if (!confirm("Start a new run and authorize sending scoped Python context to Gemini?")) return;
+    if (!confirm("Start a new run and authorize sending scoped source context to Gemini?")) return;
     setBusy(true); setNotice("");
     try {
       const response=await request(base+"/retry", token, {
-        method:"POST",body:JSON.stringify({mode:"modernization",allow_provider_source:true,provider_model:model}),
+        method:"POST",body:JSON.stringify({mode: workflow?.data?.mode==="multilanguage"?"multilanguage":"modernization",allow_provider_source:true,provider_model:model}),
       });
       const run=await response.json();
       location.hash="runs/"+run.job_id;
@@ -439,13 +448,15 @@ export function RunTools({ id, token, view, theme = "dark" }: { id:string; token
       {!revision ? <p>No candidate revision yet.</p> : <label>Changed file <select value={selected ?? ""} onChange={e => setFile(e.target.value)}>{changed?.data?.files.map(f => <option key={f}>{f}</option>)}</select></label>}
       {revision && <p>Original <code>{String(result?.original_hash ?? "unavailable").slice(0,12)}</code> / Candidate <code title={revision}>{revision.slice(0,14)}</code></p>}
       {pair?.error && <p role="alert">{pair.error}</p>}
-      {selected && pair?.data && <><div className="editor-toolbar"><span className="added">+{pair.data.added}</span> <span className="removed">−{pair.data.removed}</span><div className="actions"><button className="compact" onClick={()=>setInline(!inline)}>{inline?"Side-by-side":"Inline view"}</button><button className="compact" onClick={()=>setWide(!wide)}>{wide?"Reduce diff":"Expand diff"}</button><button className="compact" onClick={()=>navigator.clipboard.writeText(pair.data!.candidate).then(()=>setNotice("Candidate copied.")).catch(()=>setNotice("Clipboard unavailable."))}>Copy candidate</button></div></div><DiffEditor height={wide?"72vh":"500px"} theme={theme==="light"?"light":"vs-dark"} language="python" original={pair.data.original} modified={pair.data.candidate} options={{readOnly:true, originalEditable:false, renderSideBySide:!inline, useInlineViewWhenSpaceIsLimited:true, automaticLayout:true}}/></>}
+      {selected && pair?.data && <><div className="editor-toolbar"><span className="added">+{pair.data.added}</span> <span className="removed">−{pair.data.removed}</span><div className="actions"><button className="compact" onClick={()=>setInline(!inline)}>{inline?"Side-by-side":"Inline view"}</button><button className="compact" onClick={()=>setWide(!wide)}>{wide?"Reduce diff":"Expand diff"}</button><button className="compact" onClick={()=>navigator.clipboard.writeText(pair.data!.candidate).then(()=>setNotice("Candidate copied.")).catch(()=>setNotice("Clipboard unavailable."))}>Copy candidate</button></div></div><DiffEditor height={wide?"72vh":"500px"} theme={theme==="light"?"light":"vs-dark"} language={pair.data.language==="tsx"?"typescript":pair.data.language??"python"} original={pair.data.original} modified={pair.data.candidate} options={{readOnly:true, originalEditable:false, renderSideBySide:!inline, useInlineViewWhenSpaceIsLimited:true, automaticLayout:true}}/></>}
       <details><summary>Unified diff</summary><pre>{String(result?.diff ?? "No diff available.")}</pre></details>
     </>}
     {(tab === "Verification" || tab === "Report") && <>
       {report?.error && <p role="alert">{report.error}</p>}
       <p><strong>{result?.verification_status === "LOCAL_DEVELOPMENT_PASSED" ? "Trusted local development passed" : result?.verification_status === "SANDBOX_VERIFIED" ? "Docker sandbox verified" : result?.verification_status ?? "Awaiting verification evidence"}</strong></p>
-      {result?.runtime_pending && <p className="notice warning">Runtime evidence pending · {result.runtime_pending.replaceAll("_", " ")}.</p>}
+      {result?.runtime_supported===false&&<p className="notice warning">Runtime verification is unsupported for this review mode.</p>}
+      {result?.runtime_supported===false&&!!result.test_recommendations?.length&&<details><summary>Suggested tests for human review</summary><Evidence value={result.test_recommendations}/></details>}
+      {result?.runtime_pending && result.runtime_supported!==false && <p className="notice warning">Runtime evidence pending · {result.runtime_pending.replaceAll("_", " ")}.</p>}
       {result?.runtime_pending?.startsWith("remote_runner_") && <p>Check the private Codespaces tunnel and runner key, then request verification again.</p>}
       {result?.runtime_pending?.startsWith("actions_") && <p>Check the signed Actions result, repository and staged evidence file, then request verification again.</p>}
       {result?.runtime_provenance?.source === "github_actions" && <p>GitHub Actions · {result.runtime_provenance.repository} · Run {result.runtime_provenance.run_id}, attempt {result.runtime_provenance.run_attempt}</p>}

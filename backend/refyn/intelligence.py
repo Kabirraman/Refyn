@@ -86,7 +86,7 @@ for key, scanners, security, complexity in (
         scanners,
         security,
         complexity,
-        key == "python",
+        True,
         key == "python",
     )
 

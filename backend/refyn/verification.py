@@ -107,10 +107,20 @@ def syntax_check(source, path, workspace=None):
         }
 
 
-def compare_scans(original, candidate, before, after):
+def compare_scans(
+    original,
+    candidate,
+    before,
+    after,
+    tools=("ruff", "bandit"),
+    complexity_tool="radon",
+):
     result = {}
-    for tool in ("ruff", "bandit"):
-        if any(report["status"].get(tool) != "completed" for report in (before, after)):
+    for tool in tools:
+        if any(
+            report["status"].get(tool) not in {"completed", "partial"}
+            for report in (before, after)
+        ):
             result[tool] = {"available": False}
             continue
 
@@ -138,18 +148,21 @@ def compare_scans(original, candidate, before, after):
     if (
         old is None
         or new is None
-        or any(s["status"].get("radon") != "completed" for s in (before, after))
+        or any(s["status"].get(complexity_tool) != "completed" for s in (before, after))
     ):
-        result["radon"] = {"available": False}
+        result[complexity_tool] = {"available": False}
     else:
-        result["radon"] = {
+        result[complexity_tool] = {
             "available": True,
             "before": old,
             "after": new,
             "complexity_delta": sum(x["complexity"] for x in new["blocks"])
             - sum(x["complexity"] for x in old["blocks"]),
             "maintainability_delta": new["maintainability_index"]
-            - old["maintainability_index"],
+            - old["maintainability_index"]
+            if new["maintainability_index"] is not None
+            and old["maintainability_index"] is not None
+            else None,
         }
     return result
 

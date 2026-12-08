@@ -81,3 +81,11 @@ The Windows SQLite release drill measured 26.58 ms p95 for the authenticated pro
 | FR-05 through FR-07 and FR-29 | LOCAL_PASS | Tree-sitter analysis and all five languages passed Windows fixtures. ESLint and TypeScript ESLint, PMD, Cppcheck, Semgrep and Lizard produced real evidence. Cppcheck runs in partial mode without build information. |
 | FR-31 | ANALYSIS_ONLY | JavaScript, TypeScript, Java and C++ support static analysis. Existing Python candidate and sandbox gates remain the only implementation of modernization and runtime verification. |
 | Runtime and live AI benchmark gates | PENDING | This phase exercised only static analysis and local application tests. |
+
+## Language-aware candidate review phase
+
+| Requirement | Evidence |
+|---|---|
+| FR-08, FR-12, FR-29 | Shared LangGraph processes all five languages in the opt-in review mode, validates evidence and edit targets, preserves tests and records hashed candidates and scanner deltas. Five-language fixtures use mocked structured responses. |
+| FR-10, FR-11, FR-13, FR-21 and FR-31 | The Python workflow retains its existing runtime and ZIP approval gates. The mixed-language review capability never grants runtime evidence or production approval. Static review is explicitly bounded under the v2 SRS verified Python scope. |
+| Live provider, sandbox and benchmark gates | Pending. No live Gemini calls or repository runtime execution in this phase. |

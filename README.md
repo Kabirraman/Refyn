@@ -55,3 +55,17 @@ Windows setup uses the checked-in Node lockfile for ESLint and TypeScript ESLint
 | C++ | Tree-sitter | Cppcheck and local Semgrep rules | Lizard | Analysis only |
 
 Java and TypeScript use source-level checks. Cppcheck reports PARTIAL when it runs without a compilation database and project include paths. The portable Linux backend can use operator-configured executables, and scanner dependencies missing from a container remain UNAVAILABLE. Refyn only passes individual source files to its configured scanners. It never runs imported builds, package scripts or scanner configurations.
+
+## Language-aware modernization
+
+The repository overview offers Python modernization and Multi-language static review. Both modes require explicit consent to send scoped source to Gemini. Python modernization keeps its existing reviewed runtime and release gates. Multi-language static review accepts a mixed repository and produces a revision for human inspection. It ends at STATIC_REVIEW_READY when its static checks permit review. Runtime verification and approved export are unavailable in that mode.
+
+| Language | Candidate transformation in static review | Static checks | Runtime evidence for this phase |
+|---|---|---|---|
+| Python | Safe Ruff fixes and contextual patches | Tree-sitter, Ruff, Bandit, Radon | Existing Python runtime path tested with simulated receipts |
+| JavaScript | Contextual, exact-match edits | Tree-sitter, ESLint, Lizard and Semgrep | Unsupported |
+| TypeScript and TSX | Contextual, exact-match edits | Tree-sitter, TypeScript ESLint, Lizard and Semgrep | Unsupported |
+| Java | Contextual, exact-match edits | Tree-sitter, PMD, Lizard and Semgrep | Unsupported |
+| C++ | Contextual, exact-match edits | Tree-sitter, Cppcheck, Lizard and Semgrep | Unsupported |
+
+Mixed-language review records structured test recommendations for manual use. It preserves existing test bytes and produces no executable test artifacts. Static comparisons can be partial when tool coverage differs or a scanner is missing. The workflow blocks high-risk transformations and records scanner findings separately from model recommendations.
