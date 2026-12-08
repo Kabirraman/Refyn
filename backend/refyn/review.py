@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
-from .agents import read_tree, test_errors
+from .agents import read_mode_regression, read_tree, test_errors
 from .verification import bundle_digest
 from .agent_contracts import Execution
 from .agent_service import load_snapshot
@@ -421,13 +421,25 @@ def install(app, engine, error):
                 if allow_repair
                 else {"VERIFICATION_PENDING", "LOCAL_DEVELOPMENT_PASSED"}
             )
-            if allow_repair and job["status"] == "FAILED":
+            if allow_repair and job["status"] in {"FAILED", "VERIFICATION_PENDING"}:
                 history = db.execute(
                     select(agent_runs.c.checkpoints).where(
                         agent_runs.c.job_id == job_id
                     )
                 ).scalar_one_or_none()
                 final = history[-1] if history else {}
+                if (
+                    job["status"] == "VERIFICATION_PENDING"
+                    and final.get("candidate")
+                    and 1 <= job["attempts"] < 3
+                    and any(
+                        read_mode_regression(checkpoint)
+                        and checkpoint.get("original_hash") == final.get("original_hash")
+                        and checkpoint.get("test_hash") == final.get("test_hash")
+                        for checkpoint in history or []
+                    )
+                ):
+                    allowed.add("VERIFICATION_PENDING")
                 if (
                     final.get("event") == "coordinator"
                     and final.get("baseline")
