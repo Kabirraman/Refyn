@@ -248,3 +248,55 @@ class MultilanguageWorkflowTests(unittest.TestCase):
             outcome = self.run_workflow(directory, OverlapProvider(), Mock())
             self.assertEqual(outcome["errors"], ["overlapping_patch_edits"])
             self.assertFalse((Path(directory) / "candidate-1").exists())
+
+    def test_new_eslint_error_blocks_candidate(self):
+        from backend.refyn.static_tools import scan_source
+
+        path = "lib/format.js"
+        original = {path: SOURCES[path]}
+        parsed = analyze(path, original[path])
+        baseline = scan_source(path, original[path], "javascript")
+        if baseline.status.get("eslint") != "completed":
+            self.skipTest("ESLint is unavailable")
+
+        class UnreachableCodeProvider(ContractProvider):
+            def ask(self, role, prompt, data, schema):
+                if role == "transformer":
+                    return Patch(
+                        edits=[
+                            Edit(
+                                path=path,
+                                before="return 'value: ' + x;",
+                                after="return 'value: ' + x; x++;",
+                            ),
+                        ]
+                    )
+                return super().ask(role, prompt, data, schema)
+
+        with TemporaryDirectory() as directory:
+            result = Workflow(
+                UnreachableCodeProvider(),
+                lambda: original,
+                {
+                    path: {
+                        "language": "javascript",
+                        "analysis": parsed.model_dump(),
+                        "scan": baseline.model_dump(),
+                    }
+                },
+                Path(directory),
+                lambda *_: None,
+                multilanguage=True,
+                repository={"scope": {"directories": ["lib"]}},
+            ).run(verification_only=True)
+        self.assertEqual(result["status"], "FAILED")
+        self.assertIn("new_static_error:" + path, result["errors"])
+        self.assertIn(
+            "no-unreachable",
+            {
+                finding["rule"]
+                for finding in result["verification"]["comparisons"][path]["eslint"][
+                    "introduced"
+                ]
+            },
+        )

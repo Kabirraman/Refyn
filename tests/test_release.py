@@ -47,7 +47,15 @@ def serve(env):
                 raise TimeoutError("API startup timed out")
             yield client
     finally:
-        process.terminate()
+        if os.name == "nt" and process.poll() is None:
+            # The venv launcher can leave the actual Uvicorn process alive.
+            subprocess.run(
+                ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                check=True, timeout=10,
+            )
+        else:
+            process.terminate()
         process.wait(timeout=10)
 
 

@@ -129,20 +129,35 @@ def compare_scans(
             groups = {}
             for f in report["findings"]:
                 if f["tool"] == tool:
+                    if tool == "cppcheck" and f["rule"] == "checkersReport":
+                        continue  # Older imports stored this coverage note as a finding.
                     n = f["line"]
                     snippet = lines[n - 1].strip() if 1 <= n <= len(lines) else ""
-                    key = (f["rule"], f["message"], f["severity"], snippet)
+                    # These diagnostics name a declaration. Changes elsewhere
+                    # on the line do not change the declaration at that location.
+                    anchor = snippet
+                    if f.get("column") and (
+                        (
+                            tool == "eslint"
+                            and f["rule"]
+                            in {"no-unused-vars", "@typescript-eslint/no-unused-vars"}
+                        )
+                        or (tool == "cppcheck" and f["rule"] == "constVariable")
+                    ):
+                        anchor = (f["path"], n, f["column"])
+                    key = (f["rule"], f["message"], f["severity"], anchor)
                     groups.setdefault(key, []).append(f)
             return groups
 
         a, b = index(before, original), index(after, candidate)
         removed = [f for k, fs in a.items() for f in fs[len(b.get(k, [])) :]]
         added = [f for k, fs in b.items() for f in fs[len(a.get(k, [])) :]]
+        remaining = sum(min(len(fs), len(b.get(k, []))) for k, fs in a.items())
         result[tool] = {
             "available": True,
             "introduced": added,
             "resolved": removed,
-            "remaining": sum(min(len(fs), len(b.get(k, []))) for k, fs in a.items()),
+            "remaining": remaining,
         }
     old, new = before.get("metrics"), after.get("metrics")
     if (

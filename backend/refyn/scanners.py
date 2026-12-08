@@ -58,6 +58,7 @@ class Scan(BaseModel):
     status: dict[str, str] = Field(default_factory=dict)
     metrics: Metrics | None = None
     versions: dict[str, str] = Field(default_factory=dict)
+    scanner_notes: dict[str, list[str]] = Field(default_factory=dict)
 
     @computed_field
     @property

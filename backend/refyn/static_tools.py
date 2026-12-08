@@ -202,9 +202,12 @@ def cppcheck(file, directory, _language):
     )
     root = fromstring(xml)
     engine = root.find("cppcheck")
-    rows = []
+    rows, notes = [], []
     for error in root.findall("errors/error"):
         location = error.find("location")
+        if error.get("id") == "checkersReport" and location is None:
+            notes.append(error.get("msg", "Cppcheck checker coverage summary"))
+            continue
         rows.append(
             (
                 error.get("id"),
@@ -215,7 +218,7 @@ def cppcheck(file, directory, _language):
                 False,
             )
         )
-    return engine.get("version") if engine is not None else None, rows
+    return (engine.get("version") if engine is not None else None, rows, notes)
 
 
 TOOLS = {"eslint": eslint, "pmd": pmd, "semgrep": semgrep, "cppcheck": cppcheck}
@@ -247,6 +250,10 @@ def scan_source(path, source, language):
                         ],
                     }
                     tool_version, rows = version("lizard"), []
+                elif name == "cppcheck":
+                    tool_version, rows, notes = cppcheck(file, directory, language)
+                    if notes:
+                        report.scanner_notes[name] = notes
                 else:
                     tool_version, rows = TOOLS[name](file, directory, language)
                 report.findings.extend(

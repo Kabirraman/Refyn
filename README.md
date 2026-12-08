@@ -58,7 +58,7 @@ Java and TypeScript use source-level checks. Cppcheck reports PARTIAL when it ru
 
 ## Language-aware modernization
 
-The repository overview offers Python modernization and Multi-language static review. Both modes require explicit consent to send scoped source to Gemini. Python modernization keeps its existing reviewed runtime and release gates. Multi-language static review accepts a mixed repository and produces a revision for human inspection. It ends at STATIC_REVIEW_READY when its static checks permit review. Runtime verification and approved export are unavailable in that mode.
+The repository overview offers Python modernization and Multi-language static review. Both modes require explicit consent to send scoped source to Gemini. Python modernization keeps its existing reviewed runtime and release gates. Multi-language static review accepts a mixed repository and produces a revision for human inspection. Runs with an eligible revision end in Static Review Ready or Partial Modernization. A plan that requires human changes ends in Manual Review Required. Runtime verification and approved export are unavailable in that mode.
 
 | Language | Candidate transformation in static review | Static checks | Runtime evidence for this phase |
 |---|---|---|---|
@@ -91,3 +91,5 @@ npm --prefix frontend run build
 The five-language benchmark runs hand-authored source pairs through local scanners. It detected all five languages and all five seeded findings. It recorded 28 completed and two partial scanner checks. Benchmark results by language, tool and latency are shown alongside the separate Python comparison. [Release report](docs/RELEASE_REPORT.md) · [SRS addendum](docs/SRS_ADDENDUM.md).
 
 Multi-language plans retain high-risk tasks and their evidence for manual review. Independent eligible tasks can produce a static review candidate. Tasks that require a blocked prerequisite, or share a file that requires manual review, stay visible with a reason. A plan with no eligible changes ends as Manual Review Required. Existing high-risk transformation failures can resume from the saved checkpoint.
+
+Finding comparisons retain unchanged ESLint and Cppcheck declaration findings when another part of the same line changes. Cppcheck checker summaries appear in the benchmark JSON as scanner notes, and the single-file C++ scan remains partial. Multi-language candidate review blocks new scanner errors and preserves genuine warnings for review.

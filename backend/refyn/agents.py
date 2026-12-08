@@ -1024,6 +1024,13 @@ class Workflow:
                 tools,
                 adapter.complexity_scanner,
             )
+            if any(
+                finding["severity"] == "error"
+                for tool in tools
+                if tool not in adapter.security_scanners
+                for finding in changes[tool].get("introduced", [])
+            ):
+                errors.append("new_static_error:" + path)
             for tool in adapter.security_scanners:
                 if any(
                     f["severity"] in {"high", "error"}

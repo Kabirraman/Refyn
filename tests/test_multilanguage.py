@@ -56,6 +56,9 @@ class MultilanguageTests(unittest.TestCase):
                 self.assertTrue(matches, str(result.status))
                 self.assertEqual(matches[0].language, language)
                 self.assertGreater(matches[0].line, 0)
+                if tool == "cppcheck":
+                    self.assertEqual(result.status[tool], "partial")
+                    self.assertNotIn("checkersReport", {f.rule for f in result.findings})
 
     def test_scanner_timeout_and_missing_tool(self):
         with patch("backend.refyn.static_tools.eslint"):

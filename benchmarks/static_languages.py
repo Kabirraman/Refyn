@@ -93,6 +93,8 @@ def measure():
                 "before_scanner_states": before["scanner_states"],
                 "after_scanner_states": after["scanner_states"],
                 "versions": {**before["versions"], **after["versions"]},
+                "before_scanner_notes": before["scanner_notes"],
+                "after_scanner_notes": after["scanner_notes"],
                 "scanner_deltas": delta,
                 "elapsed_ms": round((perf_counter() - start) * 1000),
             }

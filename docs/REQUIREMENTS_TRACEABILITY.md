@@ -98,3 +98,5 @@ The Windows SQLite release drill measured 26.58 ms p95 for the authenticated pro
 | FR-21 and FR-31 | Language-aware review report and unchanged revision approval gate. Mixed-language review remains outside the verified runtime release path. |
 | Local startup | Setup and lifecycle use the existing Windows batch commands and expose scanner inventory. Launcher lifecycle exercised against disposable SQLite. |
 | Hosted verification gates | Remote CI and PostgreSQL integration are configured. No hosted result or production readiness is claimed. |
+
+Finalization Part 2 adds a comparison regression for unchanged ESLint bindings and old Cppcheck coverage summaries. The five-language scanner benchmark uses the original source pairs. C++ remains partial in the absence of trusted build context. Static candidate outcomes do not satisfy runtime or export requirements.

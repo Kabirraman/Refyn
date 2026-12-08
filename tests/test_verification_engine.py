@@ -79,3 +79,45 @@ class VerificationEvidenceTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 parse(**changes)
+
+    def test_unchanged_eslint_binding_and_legacy_cppcheck_note(self):
+        warning = dict(
+            tool="eslint",
+            rule="no-unused-vars",
+            path="sample.js",
+            line=1,
+            column=10,
+            severity="warning",
+            message="Unused f",
+        )
+        note = dict(
+            tool="cppcheck",
+            rule="checkersReport",
+            path="sample.cpp",
+            line=1,
+            severity="information",
+            message="Active checkers: 12/34",
+        )
+        style = dict(
+            tool="cppcheck",
+            rule="constVariable",
+            path="sample.cpp",
+            line=1,
+            column=14,
+            severity="style",
+            message="Array a can be const",
+        )
+        status = {"eslint": "completed", "cppcheck": "partial"}
+        delta = compare_scans(
+            b"function f(){ var x=1; return x; }",
+            b"function f(){ const x=1; return x; }",
+            {"status": status, "findings": [warning, style, note]},
+            {"status": status, "findings": [warning, style]},
+            ("eslint", "cppcheck"),
+        )
+        self.assertEqual(delta["eslint"]["remaining"], 1)
+        self.assertFalse(delta["eslint"]["resolved"])
+        self.assertFalse(delta["eslint"]["introduced"])
+        self.assertFalse(delta["cppcheck"]["resolved"])
+        self.assertFalse(delta["cppcheck"]["introduced"])
+        self.assertEqual(delta["cppcheck"]["remaining"], 1)

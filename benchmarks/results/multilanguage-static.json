@@ -24,6 +24,8 @@
         "radon": "COMPLETED"
       },
       "versions": {},
+      "before_scanner_notes": {},
+      "after_scanner_notes": {},
       "scanner_deltas": {
         "ruff": {
           "available": true,
@@ -80,7 +82,7 @@
           "maintainability_delta": 0.0
         }
       },
-      "elapsed_ms": 1926
+      "elapsed_ms": 2863
     },
     {
       "language": "javascript",
@@ -104,40 +106,13 @@
         "lizard": "1.17.31",
         "semgrep": "1.188.0"
       },
+      "before_scanner_notes": {},
+      "after_scanner_notes": {},
       "scanner_deltas": {
         "eslint": {
           "available": true,
-          "introduced": [
-            {
-              "tool": "eslint",
-              "rule": "no-unused-vars",
-              "path": "sample.js",
-              "line": 1,
-              "severity": "warning",
-              "message": "'f' is defined but never used.",
-              "confidence": null,
-              "language": "javascript",
-              "category": "quality",
-              "column": 10,
-              "remediation": null,
-              "fix_available": false
-            }
-          ],
+          "introduced": [],
           "resolved": [
-            {
-              "tool": "eslint",
-              "rule": "no-unused-vars",
-              "path": "sample.js",
-              "line": 1,
-              "severity": "warning",
-              "message": "'f' is defined but never used.",
-              "confidence": null,
-              "language": "javascript",
-              "category": "quality",
-              "column": 10,
-              "remediation": null,
-              "fix_available": false
-            },
             {
               "tool": "eslint",
               "rule": "no-var",
@@ -153,7 +128,7 @@
               "fix_available": true
             }
           ],
-          "remaining": 0
+          "remaining": 1
         },
         "semgrep": {
           "available": true,
@@ -187,7 +162,7 @@
           "maintainability_delta": null
         }
       },
-      "elapsed_ms": 13853
+      "elapsed_ms": 26982
     },
     {
       "language": "typescript",
@@ -211,6 +186,8 @@
         "lizard": "1.17.31",
         "semgrep": "1.188.0"
       },
+      "before_scanner_notes": {},
+      "after_scanner_notes": {},
       "scanner_deltas": {
         "eslint": {
           "available": true,
@@ -265,7 +242,7 @@
           "maintainability_delta": null
         }
       },
-      "elapsed_ms": 13519
+      "elapsed_ms": 26590
     },
     {
       "language": "java",
@@ -289,6 +266,8 @@
         "lizard": "1.17.31",
         "semgrep": "1.188.0"
       },
+      "before_scanner_notes": {},
+      "after_scanner_notes": {},
       "scanner_deltas": {
         "pmd": {
           "available": true,
@@ -343,7 +322,7 @@
           "maintainability_delta": null
         }
       },
-      "elapsed_ms": 17649
+      "elapsed_ms": 35797
     },
     {
       "language": "cpp",
@@ -367,39 +346,20 @@
         "lizard": "1.17.31",
         "semgrep": "1.188.0"
       },
+      "before_scanner_notes": {
+        "cppcheck": [
+          "Active checkers: 168/966 (use --checkers-report=<filename> to see details)"
+        ]
+      },
+      "after_scanner_notes": {
+        "cppcheck": [
+          "Active checkers: 168/966 (use --checkers-report=<filename> to see details)"
+        ]
+      },
       "scanner_deltas": {
         "cppcheck": {
           "available": true,
-          "introduced": [
-            {
-              "tool": "cppcheck",
-              "rule": "constVariable",
-              "path": "sample.cpp",
-              "line": 1,
-              "severity": "style",
-              "message": "Variable 'a' can be declared as const array",
-              "confidence": null,
-              "language": "cpp",
-              "category": "quality",
-              "column": 14,
-              "remediation": null,
-              "fix_available": false
-            },
-            {
-              "tool": "cppcheck",
-              "rule": "checkersReport",
-              "path": "sample.cpp",
-              "line": 1,
-              "severity": "information",
-              "message": "Active checkers: 168/966 (use --checkers-report=<filename> to see details)",
-              "confidence": null,
-              "language": "cpp",
-              "category": "quality",
-              "column": null,
-              "remediation": null,
-              "fix_available": false
-            }
-          ],
+          "introduced": [],
           "resolved": [
             {
               "tool": "cppcheck",
@@ -414,37 +374,9 @@
               "column": 34,
               "remediation": null,
               "fix_available": false
-            },
-            {
-              "tool": "cppcheck",
-              "rule": "constVariable",
-              "path": "sample.cpp",
-              "line": 1,
-              "severity": "style",
-              "message": "Variable 'a' can be declared as const array",
-              "confidence": null,
-              "language": "cpp",
-              "category": "quality",
-              "column": 14,
-              "remediation": null,
-              "fix_available": false
-            },
-            {
-              "tool": "cppcheck",
-              "rule": "checkersReport",
-              "path": "sample.cpp",
-              "line": 1,
-              "severity": "information",
-              "message": "Active checkers: 168/966 (use --checkers-report=<filename> to see details)",
-              "confidence": null,
-              "language": "cpp",
-              "category": "quality",
-              "column": null,
-              "remediation": null,
-              "fix_available": false
             }
           ],
-          "remaining": 0
+          "remaining": 1
         },
         "semgrep": {
           "available": true,
@@ -478,7 +410,7 @@
           "maintainability_delta": null
         }
       },
-      "elapsed_ms": 14926
+      "elapsed_ms": 18969
     }
   ]
 }

@@ -43,3 +43,23 @@ The follow-up passed 98 backend tests, eight Edge browser tests, Ruff, strict Ba
 Finalization Part 1 validates all contextual edits against the same candidate base. An overlapping or ambiguous edit fails before any revision is written, and the workflow provides an explanation through the existing API. Multi-language review treats token and database indicators as security-sensitive. The saved LoginProject replay remains the evidence for that repository, with zero live requests and no new latency measurement.
 
 Finalization checks passed for 99 backend tests, seven targeted workflow tests, eight Edge browser tests, Ruff, strict Bandit, frontend lint, TypeScript and the production build.
+
+## Finalization Part 2 static benchmark
+
+| Language | Scanner | Previous resolved / introduced | Rerun resolved / introduced |
+|---|---|---:|---:|
+| Python | Ruff | 2 / 0 | 2 / 0 |
+| JavaScript | ESLint | 2 / 1 | 1 / 0 |
+| TypeScript and TSX | ESLint | 1 / 0 | 1 / 0 |
+| Java | PMD | 1 / 0 | 1 / 0 |
+| C++ | Cppcheck | 3 / 2 | 1 / 0 |
+
+All five languages and seeded findings were detected, all five candidates parsed, and coverage was 28 completed and two partial checks. The source pairs are unchanged. JavaScript retains its unused function warning. Cppcheck retains the existing constVariable style finding and reports its checker count separately. Single-file Cppcheck has no trusted compile database or include graph. No runtime results were measured.
+
+The JavaScript function is left in place because static evidence alone does not establish whether another script uses it. C++ const edits can affect overload resolution and callers, so the existing style finding remains visible. Automatic cleanup continues to use the existing validated Ruff fixes for Python.
+
+Public static imports completed against disposable SQLite. LoginProject indexed five JavaScript files and ran ESLint, Semgrep and Lizard. legacy-python-demo indexed two Python files and reported six safe Ruff opportunities. The VitalScan Python file scope indexed exactly backend/app/biomarkers.py and reported five safe Ruff opportunities. sampleproject indexed five Python files. Ruff, Bandit and Radon completed for all three Python imports. The broad VitalScan import was stopped after the scoped check passed. Saved LoginProject evidence and mocked workflow tests cover risk decisions without provider calls.
+
+Windows setup passed and the existing .env hash matched. An isolated source copy with physical Node dependencies passed start, status, authenticated workspace access, restart and clean shutdown using disposable SQLite. token.bat passed using an isolated DPAPI credential. The original development server kept its own process records and ports. A disposable PostgreSQL server and remote sandbox execution were unavailable for this phase.
+
+Final regression results: 101 backend tests passed, including the Windows release teardown, the real ESLint rejection fixture, and signed-evidence and export guards. Ruff, strict Bandit, frontend lint, TypeScript, production build and all eight Edge browser tests passed.
