@@ -18,3 +18,5 @@ container-receipts.json
 gemini-smoke-evidence.json
 .refyn-local-token
 .refyn-local/
+
+bandit-report.json
