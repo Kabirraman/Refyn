@@ -87,3 +87,9 @@ Resume normally keeps the model pinned to the run, even if GEMINI_MODEL changes 
 POST /api/v1/projects/{project_id}/runs accepts mode modernization for the existing Python workflow or multilanguage for static review. Both require allow_provider_source=true. Source inputs come from the stored authorized import scope. Migration 0010_modernization_mode preserves modernization as the default for existing runs.
 
 The owner-scoped workflow response includes mode, capabilities and checkpoints. The plan returns language, evidence locations, scanner references, rationale, expected effect, validation scenarios and runtime availability. The comparison endpoint reports the changed file language for editor selection. Verification includes tree_sitter_checks, static_status, candidate_integrity, test_recommendations and runtime_supported. A static-review job has no execution receipt and cannot be sent to runtime, approved for production, or released through the ZIP endpoint.
+
+## Product integration endpoints
+
+POST /api/v1/imports/preflight validates the owner request's GitHub URL and analysis scope and returns configured limits. It does not contact GitHub. Observed counts come from the import worker and appear on the project analysis snapshot.
+
+GET /api/v1/workspace/settings returns scanner_inventory with secret-free installed or unavailable status and known versions. Individual scan results still report completion and limitations. GET /api/v1/benchmarks/static-languages returns the measured five-language static artifact. The existing Python benchmark routes remain separate.

@@ -15,11 +15,11 @@ const Editor = dynamic(() => loadMonaco().then(module => module.default));
 const DiffEditor = dynamic(() => loadMonaco().then(module => module.DiffEditor));
 type Data = Record<string, unknown>;
 type Source = { path: string; language: string; source: string };
-type Analysis = { snapshot: Data | null; files: { path: string; analysis: Data; scan: { findings: Finding[]; metrics: { maintainability_index:number|null; blocks:{name:string;complexity:number}[] } | null; status: Data } }[] };
-type Finding = { path: string; line: number; severity: string; tool: string; rule: string; message: string };
+type Analysis = { snapshot: (Data & {commit_sha?:string;scope?:{directories:string[];files:string[];languages:string[]};counts?:Record<string,number>}) | null; files: { path: string; analysis: Data; scan: { findings: Finding[]; metrics: { maintainability_index:number|null; blocks:{name:string;complexity:number}[] } | null; status: Record<string,string>; scanner_states?:Record<string,string>; versions?:Record<string,string> } }[] };
+type Finding = { language?:string; path: string; line: number; severity: string; tool: string; rule: string; message: string };
 type Receipt = { backend?:string; runtime?:string; compiled: boolean; passed: number; failed?:number; collected: number; coverage: number | null; coverage_summary?: { branch_percent?: number | null } };
 type Task = {id:string; priority:number; path:string; change:string; risk:string; testing:string[]; dependencies:string[]; references:string[]; strategy:string};
-type FindingDelta = { available:boolean; introduced?:Finding[]; resolved?:Finding[]; remaining?:number };
+type FindingDelta = { available:boolean; complexity_delta?:number; maintainability_delta?:number|null; introduced?:Finding[]; resolved?:Finding[]; remaining?:number };
 type CandidateEvidence = {
   execution: Receipt | null;
   static_status?: string;
@@ -144,13 +144,33 @@ export function BenchmarkSummary({token}:{token:string}) {
   </>;
 }
 
+export function StaticLanguageBenchmark({token}:{token:string}) {
+  const data=useData<{language_detection:number;checks:Record<string,number>;cases:{language:string;elapsed_ms:number;
+    candidate_syntax:boolean;expected_rule:string;known_finding_detected:boolean|null;
+    scanner_deltas:Record<string,FindingDelta>}[]}>("benchmarks/static-languages",token);
+  return <section className="panel panel-padding"><h2>Five-language static benchmark</h2>
+    {data?.error?<p role="alert">{data.error}</p>:data?.data?<>
+      <p>Language detection {data.data.language_detection}/{data.data.cases.length} · {Object.entries(data.data.checks).map(([state,count])=>count+" "+state.toLowerCase()).join(" · ")}</p>
+      <p>Hand-authored candidates evaluated with local scanners.</p>
+      <div className="table-scroll"><table><thead><tr><th>Language</th><th>Known finding</th><th>Syntax</th><th>Changes by scanner</th><th>Elapsed</th></tr></thead>
+      <tbody>{data.data.cases.map(row=><tr key={row.language}><th scope="row">{row.language}</th><td>{row.expected_rule} · {row.known_finding_detected===null?"Unavailable":row.known_finding_detected?"Detected":"Missed"}</td>
+      <td>{row.candidate_syntax?"Passed":"Failed"}</td><td><ul>{Object.entries(row.scanner_deltas).map(([tool,delta])=><li key={tool}>{tool} · {!delta.available?"Unavailable":delta.complexity_delta!==undefined?"Complexity change "+delta.complexity_delta:(delta.resolved?.length??0)+" resolved / "+(delta.introduced?.length??0)+" introduced"}</li>)}</ul></td><td>{(row.elapsed_ms/1000).toFixed(2)} s</td></tr>)}</tbody></table></div>
+    </>:<p role="status">Loading static benchmark…</p>}
+  </section>;
+}
+
 function Evidence({ value }: { value: unknown }) {
   return value == null ? <p>No evidence recorded.</p> : <pre>{JSON.stringify(value, null, 2)}</pre>;
+}
+
+function isTestPath(path:string) {
+  return /(^|[/_.-])(tests?|specs?|__tests__|fixtures)([/_.-]|$)|(?:Test|Tests)[.]java$/.test(path);
 }
 
 export function ImportRepository({ token, done }: { token: string; done: (id: string) => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [preflight,setPreflight] = useState<{repository_url:string;limits:{bytes:number;files:number;lines:number}}>();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -164,15 +184,24 @@ export function ImportRepository({ token, done }: { token: string; done: (id: st
     };
     setBusy(true); setError("");
     try {
-      const response = await request("projects", token, { method: "POST", body: JSON.stringify({ repository_url, approve_for_analysis, scope }) });
+      const body=JSON.stringify({ repository_url, approve_for_analysis, scope });
+      const submitter=(event.nativeEvent as SubmitEvent).submitter;
+      if (submitter?.getAttribute("value")==="preflight") {
+        const preview=await request("imports/preflight",token,{method:"POST",body});
+        setPreflight(await preview.json());
+        return;
+      }
+      const response = await request("projects", token, { method: "POST", body });
       form.reset(); done((await response.json()).project_id);
     } catch (error) { setError(String(error)); }
     finally { setBusy(false); }
   }
   return <form className="toolbar" onSubmit={submit}>
     <label htmlFor="repository_url">Public GitHub repository URL</label>
-    <div className="actions"><input id="repository_url" name="repository_url" type="url" placeholder="https://github.com/owner/repository" required />
-    <Button type="submit" disabled={busy}>{busy ? "Queueing…" : "Import repository"}</Button></div>
+    <div className="actions"><input id="repository_url" name="repository_url" type="url" placeholder="https://github.com/owner/repository" required onChange={()=>setPreflight(undefined)}/>
+    <Button type="submit" disabled={busy}>{busy ? "Checking…" : "Import repository"}</Button>
+    <Button type="submit" value="preflight" variant="outline" disabled={busy}>Check repository</Button></div>
+    {preflight&&<p role="status">Valid URL · <code>{preflight.repository_url}</code> · Limit {preflight.limits.files} files and {preflight.limits.lines.toLocaleString()} indexed lines. Counts are measured during import.</p>}
     <details><summary>Analysis scope</summary>
       <label>Directories, separated by commas<input name="directories" placeholder="src, lib"/></label>
       <label>Files, separated by commas<input name="files" placeholder="scripts/example.ts"/></label>
@@ -216,6 +245,8 @@ export function ProjectTools({ id, token, started, view, theme, runId }: { id:st
   const [fileSearch,setFileSearch]=useState("");
   const [expanded,setExpanded]=useState(false);
   const [tool,setTool]=useState("");
+  const [language,setLanguage]=useState("");
+  const [fileKind,setFileKind]=useState("");
   const [order,setOrder]=useState<{column:keyof Finding; descending:boolean}>({column:"path",descending:false});
   const [line,setLine]=useState(1);
   const [path, setPath] = useState("");
@@ -232,16 +263,21 @@ export function ProjectTools({ id, token, started, view, theme, runId }: { id:st
   const source = useData<Source>(tab === "Files" && current ? base + "/files?path=" + encodeURIComponent(current) : "", token);
   const details = analysis?.data?.files.find(file => file.path === current);
   const rows = analysis?.data?.files ?? [];
-  const settings=useData<{provider_configured:boolean}>(view==="Overview"?"workspace/settings":"",token);
+  const settings=useData<{provider_configured:boolean;scanner_inventory?:{languages:Record<string,{scanners:string[];runtime:boolean}>}}> (view==="Overview"?"workspace/settings":"",token);
   const recommendations=useData<{checkpoints:Data[]}>(view==="Analysis"&&runId?"jobs/"+runId+"/workflow":"",token);
-  const engineAdvice=recommendations?.data?.checkpoints.find(item=>Array.isArray(item.recommendations))?.recommendations as {path:string;line:number;recommendation:string}[]|undefined;
+  const engineAdvice=recommendations?.data?.checkpoints.find(item=>Array.isArray(item.recommendations))?.recommendations as {path:string;line:number;recommendation:string;source?:string;risk?:string}[]|undefined;
+  const scanStates = rows.flatMap(file=>Object.values(file.scan?.scanner_states??file.scan?.status??{}));
+  const completeScans=scanStates.filter(value=>value.toLowerCase()==="completed").length;
+  const languages=[...new Set(index?.data?.map(file=>file.language)??[])];
   const allFindings = rows.flatMap(file => [
     ...(file.scan?.findings ?? []),
     ...((file.analysis.diagnostics as {kind:string; name:string; start_line:number}[] | undefined) ?? []).map(d => ({
       path:file.path,line:d.start_line,severity:"error",tool:"tree-sitter",rule:d.kind,message:d.name,
     })),
-  ]);
+  ].map(f=>({...f,language:file.analysis.language as string})));
   const findings = allFindings.filter(f => (!severity || f.severity === severity) && (!tool || f.tool === tool)
+    && (!language || language===f.language)
+    && (!fileKind || (fileKind==="test")===isTestPath(f.path))
     && [f.path, f.rule, f.message].some(v=>v.toLowerCase().includes(filter.toLowerCase())))
     .sort((a,b)=>(order.column==="line"?a.line-b.line:String(a[order.column]).localeCompare(String(b[order.column]))) * (order.descending?-1:1));
   async function start() {
@@ -272,14 +308,24 @@ export function ProjectTools({ id, token, started, view, theme, runId }: { id:st
       </div>
     </div>}
     {tab === "Analysis" && <>
-      <div className="analysis-heading"><div><h2>Static findings</h2><p>{analysis?.data?allFindings.length+" findings across "+rows.length+" indexed files":"Waiting for analysis"}</p></div><Button variant="outline" disabled={!analysis?.data?.snapshot?.source_hash} onClick={()=>download(base+"/analysis-report",token,"refyn-analysis.json").catch(e=>setNotice(String(e)))}>Download analysis JSON</Button></div>
-      <div className="filters"><input aria-label="Search findings" placeholder="Search file, rule or description" value={filter} onChange={e=>setFilter(e.target.value)}/><select aria-label="Filter severity" value={severity} onChange={e=>setSeverity(e.target.value)}><option value="">All severities</option>{[...new Set(allFindings.map(f=>f.severity))].map(s=><option key={s}>{s}</option>)}</select><select aria-label="Filter tool" value={tool} onChange={e=>setTool(e.target.value)}><option value="">All tools</option>{[...new Set(allFindings.map(f=>f.tool))].map(t=><option key={t}>{t}</option>)}</select></div>
-      <div className="panel table-scroll">{findings.length?<table><thead><tr>{([["severity","Severity"],["rule","Rule"],["tool","Tool"],["message","Description"],["path","File"],["line","Line"]] as const).map(([column,title])=><th key={column} aria-sort={order.column===column?(order.descending?"descending":"ascending"):"none"}><button className="table-sort" onClick={()=>setOrder({column,descending:order.column===column&&!order.descending})}>{title}</button></th>)}<th>Status</th></tr></thead><tbody>{findings.map((f,i)=><tr key={i}><td className={"severity-"+f.severity}>{f.severity}</td><td><code>{f.rule}</code></td><td>{f.tool}</td><td>{f.message}</td><td><button className="link-button" onClick={()=>{setPath(f.path);setLine(f.line);setJump(true);}}>{f.path}</button></td><td>{f.line}</td><td>Detected</td></tr>)}</tbody></table>:<p className="panel-padding" role="status">{analysis?.data?"No matching findings.":"Awaiting analysis evidence."}</p>}</div>
-      <details><summary>Radon complexity and tool status</summary><div className="table-scroll"><table><thead><tr><th>File</th><th>Maintainability</th><th>Maximum block complexity</th><th>Scanner status</th></tr></thead><tbody>
-        {rows.map(f=><tr key={f.path}><td><code>{f.path}</code></td><td>{f.scan?.metrics?.maintainability_index?.toFixed(1)??"Unavailable"}</td><td>{f.scan?.metrics?.blocks?.length?Math.max(...f.scan.metrics.blocks.map(b=>b.complexity)):"Unavailable"}</td><td>{Object.entries(f.scan?.status??{}).map(([tool,status])=>tool+" "+status).join(", ")||"Unavailable"}</td></tr>)}
+      <div className="analysis-heading"><div><h2>Static findings</h2><p>{analysis?.data?allFindings.length+" recorded findings · "+completeScans+" of "+scanStates.length+" scanner checks completed":"Waiting for analysis"}</p></div><Button variant="outline" disabled={!analysis?.data?.snapshot?.source_hash} onClick={()=>download(base+"/analysis-report",token,"refyn-analysis.json").catch(e=>setNotice(String(e)))}>Download analysis JSON</Button></div>
+      <div className="filters"><select aria-label="Filter finding language" value={language} onChange={e=>setLanguage(e.target.value)}><option value="">All languages</option>{languages.map(value=><option key={value}>{value}</option>)}</select>
+      <select aria-label="Filter source category" value={fileKind} onChange={e=>setFileKind(e.target.value)}><option value="">All source</option><option value="production">Production</option><option value="test">Tests</option></select>
+      <input aria-label="Search findings" placeholder="Search file, rule or description" value={filter} onChange={e=>setFilter(e.target.value)}/><select aria-label="Filter severity" value={severity} onChange={e=>setSeverity(e.target.value)}><option value="">All severities</option>{[...new Set(allFindings.map(f=>f.severity))].map(s=><option key={s}>{s}</option>)}</select><select aria-label="Filter tool" value={tool} onChange={e=>setTool(e.target.value)}><option value="">All tools</option>{[...new Set(allFindings.map(f=>f.tool))].map(t=><option key={t}>{t}</option>)}</select></div>
+      <div className="panel table-scroll">{findings.length?<table><thead><tr>{([["severity","Severity"],["rule","Rule"],["tool","Tool"],["message","Description"],["path","File"],["line","Line"]] as const).map(([column,title])=><th key={column} aria-sort={order.column===column?(order.descending?"descending":"ascending"):"none"}><button className="table-sort" onClick={()=>setOrder({column,descending:order.column===column&&!order.descending})}>{title}</button></th>)}<th>Status</th></tr></thead><tbody>{findings.map((f,i)=><tr key={i}><td className={"severity-"+f.severity}>{f.severity}</td><td><code>{f.rule}</code></td><td>{f.tool}</td><td>{f.message}</td><td><button className="link-button" onClick={()=>{setPath(f.path);setLine(f.line);setJump(true);}}>{f.path}</button></td><td>{f.line}</td><td>{isTestPath(f.path)?"Test fixture":"Production"}</td></tr>)}</tbody></table>:<p className="panel-padding" role="status">{analysis?.data?(!scanStates.length||completeScans!==scanStates.length?"No matching recorded findings. Scanner coverage is incomplete.":"No matching findings."):"Awaiting analysis evidence."}</p>}</div>
+      <details><summary>Complexity and scanner coverage</summary><div className="table-scroll"><table><thead><tr><th>File</th><th>Maintainability</th><th>Maximum block complexity and tool</th><th>Scanner status</th></tr></thead><tbody>
+        {rows.map(f=><tr key={f.path}><td><code>{f.path}</code></td><td>{f.scan?.metrics?.maintainability_index?.toFixed(1)??"Unavailable"}</td><td>{f.scan?.metrics?.blocks?.length?Math.max(...f.scan.metrics.blocks.map(b=>b.complexity))+" · "+(f.scan.status.radon?"Radon":"Lizard"):"Unavailable"}</td><td>{Object.entries(f.scan?.scanner_states??f.scan?.status??{}).map(([tool,status])=>tool+" "+status.replaceAll("_"," ").toLowerCase()).join(", ")||"Unavailable"}</td></tr>)}
       </tbody></table></div></details>
-      <details><summary>AI recommendations</summary>{engineAdvice?.length?<ul>{engineAdvice.map((advice,i)=><li key={i}><button className="link-button" onClick={()=>{setPath(advice.path);setLine(advice.line);setJump(true);}}>{advice.path}:{advice.line}</button><p>{advice.recommendation}</p></li>)}</ul>:<p>No recommendations recorded for this run.</p>}</details>
+      <details><summary>Modernization recommendations</summary>{engineAdvice?.length?<ul>{engineAdvice.map((advice,i)=><li key={i}><button className="link-button" onClick={()=>{setPath(advice.path);setLine(advice.line);setJump(true);}}>{advice.path}:{advice.line}</button><p>{advice.source==="ruff"?"Deterministic Ruff":"AI suggestion"}{advice.risk?" · "+advice.risk+" risk":""} · {advice.recommendation}</p></li>)}</ul>:<p>No recommendations recorded for this run.</p>}</details>
     </>}
+    {tab==="Overview"&&analysis?.data?.snapshot&&<section className="panel panel-padding"><h2>Analysis coverage</h2>
+      {analysis.data.snapshot.counts&&<p>{analysis.data.snapshot.counts.indexed_files} indexed files · {analysis.data.snapshot.counts.indexed_lines} source lines · {analysis.data.snapshot.counts.repository_files} repository files</p>}
+      <p>Scope · {[...(analysis.data.snapshot.scope?.directories??[]),...(analysis.data.snapshot.scope?.files??[]),...(analysis.data.snapshot.scope?.languages??[])].join(", ")||"All eligible source"}</p>
+      <ul>{languages.map(value=>{
+        const capability=settings?.data?.scanner_inventory?.languages[value];
+        return <li key={value}>{value} · {capability?.scanners.join(", ")||"Scanner inventory pending"} · {capability?.runtime?"Python runtime with reviewed runner":"Static review"} </li>;
+      })}</ul><p>{completeScans} of {scanStates.length} scanner checks completed.</p>
+    </section>}
     {tab === "Overview" && <div className="panel panel-padding"><h2>Modernize code</h2><p>Generate and inspect a candidate revision from the imported snapshot.</p><label>Workflow mode<select value={mode} onChange={e=>{setMode(e.target.value==="multilanguage"?"multilanguage":"modernization");setConsent(false);}}><option value="modernization">Python modernization</option><option value="multilanguage">Multi-language static review</option></select></label><div className="actions"><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Send scoped source context to Gemini</label><Button disabled={busy||!consent||settings?.data?.provider_configured===false||!index?.data?.some(f=>mode==="multilanguage"||f.language==="python")} onClick={start}>{busy?"Queueing...":"Start modernization"}</Button></div>{!index?.data?.some(f=>mode==="multilanguage"||f.language==="python")&&<small>This mode requires matching indexed source.</small>}{settings?.data?.provider_configured===false&&<p>Configure the Gemini key in the worker environment to start a run.</p>}</div>}
     {notice && <p role="alert">{notice}</p>}
   </div>;
@@ -327,6 +373,10 @@ function StaticVerification({candidate}:{candidate:CandidateEvidence}) {
         return <tr key={path+tool}><td><code>{path}</code></td><td>{tool}</td><td>{delta?.available?delta.resolved?.map(f=>f.rule).join(", ")||"—":"Unavailable"}</td><td>{delta?.available?delta.introduced?.map(f=>f.rule).join(", ")||"—":"Unavailable"}</td><td>{delta?.remaining??"—"}</td></tr>;
       }))}</tbody>
     </table></div></details>}
+    {comparisons.some(([,tools])=>tools.radon?.available||tools.lizard?.available)&&<details><summary>Complexity change by comparable tool</summary><ul>
+      {comparisons.flatMap(([path,tools])=>Object.entries(tools).filter(([tool,delta])=>(tool==="radon"||tool==="lizard")&&delta.available)
+        .map(([tool,delta])=><li key={path+tool}><code>{path}</code> · {tool} · {delta.complexity_delta??"Unavailable"}</li>))}
+    </ul></details>}
     {candidate.test_diagnostics&&<details><summary>Test-only diagnostics</summary>
       <p>B101 assertion notices are reported separately. Cleanup preserves test assertions and test files.</p>
       {Object.entries(candidate.test_diagnostics).map(([group,details])=><div key={group}><h3>{group==="generated"?"Generated regression tests":"Existing tests"}</h3>

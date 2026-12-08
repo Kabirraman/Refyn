@@ -89,3 +89,12 @@ The Windows SQLite release drill measured 26.58 ms p95 for the authenticated pro
 | FR-08, FR-12, FR-29 | Shared LangGraph processes all five languages in the opt-in review mode, validates evidence and edit targets, preserves tests and records hashed candidates and scanner deltas. Five-language fixtures use mocked structured responses. |
 | FR-10, FR-11, FR-13, FR-21 and FR-31 | The Python workflow retains its existing runtime and ZIP approval gates. The mixed-language review capability never grants runtime evidence or production approval. Static review is explicitly bounded under the v2 SRS verified Python scope. |
 | Live provider, sandbox and benchmark gates | Pending. No live Gemini calls or repository runtime execution in this phase. |
+
+## Product integration and release evidence
+
+| Scope | Evidence |
+|---|---|
+| FR-02, FR-03, FR-06, FR-07, FR-26 | Import preflight and counts, finding filters and test-source distinction, explicit scanner coverage, Settings inventory, and an independently measured five-language static benchmark. |
+| FR-21 and FR-31 | Language-aware review report and unchanged revision approval gate. Mixed-language review remains outside the verified runtime release path. |
+| Local startup | Setup and lifecycle use the existing Windows batch commands and expose scanner inventory. Launcher lifecycle exercised against disposable SQLite. |
+| Hosted verification gates | Remote CI and PostgreSQL integration are configured. No hosted result or production readiness is claimed. |

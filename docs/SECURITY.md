@@ -43,3 +43,9 @@ The CI command remains `python -m bandit -q -r backend` with its default exit st
 | B108 | `runners.py`, Docker scratch | Suppressed. `/tmp` is a mount target inside each container. The separate tmpfs is capped at 64 MiB with `nosuid,nodev,noexec` and a sticky directory. Host scratch uses `TemporaryDirectory`. |
 
 All six subprocess calls explicitly disable shell execution. The service administrator controls its interpreter, installed tools and system executable directories. Live Docker enforcement and GitHub Actions results still require remote execution.
+
+## Product integration audit
+
+The import preflight canonicalizes the URL and validates the scope without cloning or granting approval. The worker still enforces HTTPS, public DNS pinning, clone and index limits, native Git object validation, and owner approval. The browser displays recorded scan coverage, including failed and missing scans, and separates static findings and model suggestions.
+
+Settings and status.bat expose package discovery and versions without paths or secret values. Scanner installation status and recorded scan completion are separate. The restricted runner, signed receipts, byte integrity, frozen tests, approval and ZIP gates continue to protect the runtime path. Windows launcher validation used an isolated SQLite database, scoped process records and dedicated loopback ports. Hosted CI and genuine runtime isolation require external evidence.

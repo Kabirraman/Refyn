@@ -102,6 +102,8 @@ test("approval consent queues a repository using the real import API", async ({p
   await page.getByRole("button",{name:"Import repository",exact:true}).click();
   const dialog=page.getByRole("dialog");
   await dialog.getByLabel("Public GitHub repository URL").fill("https://github.com/pypa/sampleproject");
+  await dialog.getByRole("button",{name:"Check repository"}).click();
+  await expect(dialog.getByRole("status")).toContainText("Counts are measured during import.");
   await dialog.getByRole("button",{name:"Import repository",exact:true}).click();
   await expect(dialog.getByRole("alert")).toContainText("Approve this public repository");
   await dialog.getByRole("checkbox",{name:/Approve this repository/}).check();
@@ -168,6 +170,7 @@ test("benchmark dashboard charts recorded evidence and downloads the same artifa
   await page.getByLabel("Access token").fill("local-browser-fixture-testing-only");
   await page.getByRole("button",{name:"Connect", exact:true}).click();
   await expect(page.getByRole("heading",{name:"Benchmarks"})).toBeVisible();
+  await expect(page.getByText("Language detection 5/5", {exact:false})).toBeVisible();
   await expect(page.locator(".recharts-surface")).toBeVisible();
   const ruff=page.getByRole("row").filter({has:page.getByRole("rowheader",{name:"Ruff-only",exact:true})});
   const evidence=await (await response).json();

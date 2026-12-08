@@ -69,3 +69,23 @@ The repository overview offers Python modernization and Multi-language static re
 | C++ | Contextual, exact-match edits | Tree-sitter, Cppcheck, Lizard and Semgrep | Unsupported |
 
 Mixed-language review records structured test recommendations for manual use. It preserves existing test bytes and produces no executable test artifacts. Static comparisons can be partial when tool coverage differs or a scanner is missing. The workflow blocks high-risk transformations and records scanner findings separately from model recommendations.
+
+## Architecture and verification
+
+The Next.js console talks to an authenticated FastAPI service and background worker backed by SQLite or PostgreSQL. The worker clones approved GitHub repositories into bounded scratch space, preserves the original bytes, and sends source files through Tree-sitter and language-specific scanners. With explicit consent, Gemini returns structured advice and patches through the shared LangGraph workflow. Static review shows checked source differences and never invokes a runtime.
+
+Python execution requires an exactly reviewed artifact and an approved isolated runner. Signed runtime evidence binds the job, original revision, candidate and frozen tests. Verified export rechecks that evidence and exact revision approval. [Security controls](docs/SECURITY.md) · [API reference](docs/API.md).
+
+Run checks from the repository root using the Windows virtual environment:
+
+~~~powershell
+.\.venv\Scripts\python.exe -W error::DeprecationWarning -m unittest discover -s tests
+.\.venv\Scripts\python.exe -m ruff check backend tests benchmarks/static_languages.py
+.\.venv\Scripts\python.exe -m bandit -q -r backend
+.\.venv\Scripts\python.exe -m benchmarks.static_languages --output .refyn-local/static-benchmark.json
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
+~~~
+
+The five-language benchmark runs hand-authored source pairs through local scanners. It detected all five languages and all five seeded findings. It recorded 28 completed and two partial scanner checks. Benchmark results by language, tool and latency are shown alongside the separate Python comparison. [Release report](docs/RELEASE_REPORT.md) · [SRS addendum](docs/SRS_ADDENDUM.md).

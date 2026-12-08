@@ -1,0 +1,484 @@
+{
+  "mode": "static_only",
+  "language_detection": 5,
+  "checks": {
+    "COMPLETED": 28,
+    "PARTIAL": 2
+  },
+  "cases": [
+    {
+      "language": "python",
+      "detected_language": "python",
+      "candidate_syntax": true,
+      "expected_tool": "ruff",
+      "expected_rule": "UP006",
+      "known_finding_detected": true,
+      "before_scanner_states": {
+        "ruff": "COMPLETED",
+        "bandit": "COMPLETED",
+        "radon": "COMPLETED"
+      },
+      "after_scanner_states": {
+        "ruff": "COMPLETED",
+        "bandit": "COMPLETED",
+        "radon": "COMPLETED"
+      },
+      "versions": {},
+      "scanner_deltas": {
+        "ruff": {
+          "available": true,
+          "introduced": [],
+          "resolved": [
+            {
+              "tool": "ruff",
+              "rule": "UP035",
+              "path": "sample.py",
+              "line": 1,
+              "severity": "warning",
+              "message": "`typing.List` is deprecated, use `list` instead",
+              "confidence": null,
+              "language": "python",
+              "category": "modernization",
+              "column": 1,
+              "remediation": null,
+              "fix_available": false
+            },
+            {
+              "tool": "ruff",
+              "rule": "UP006",
+              "path": "sample.py",
+              "line": 2,
+              "severity": "warning",
+              "message": "Use `list` instead of `List` for type annotation",
+              "confidence": null,
+              "language": "python",
+              "category": "modernization",
+              "column": 4,
+              "remediation": null,
+              "fix_available": true
+            }
+          ],
+          "remaining": 0
+        },
+        "bandit": {
+          "available": true,
+          "introduced": [],
+          "resolved": [],
+          "remaining": 0
+        },
+        "radon": {
+          "available": true,
+          "before": {
+            "maintainability_index": 100.0,
+            "blocks": []
+          },
+          "after": {
+            "maintainability_index": 100.0,
+            "blocks": []
+          },
+          "complexity_delta": 0,
+          "maintainability_delta": 0.0
+        }
+      },
+      "elapsed_ms": 1926
+    },
+    {
+      "language": "javascript",
+      "detected_language": "javascript",
+      "candidate_syntax": true,
+      "expected_tool": "eslint",
+      "expected_rule": "no-var",
+      "known_finding_detected": true,
+      "before_scanner_states": {
+        "eslint": "COMPLETED",
+        "lizard": "COMPLETED",
+        "semgrep": "COMPLETED"
+      },
+      "after_scanner_states": {
+        "eslint": "COMPLETED",
+        "lizard": "COMPLETED",
+        "semgrep": "COMPLETED"
+      },
+      "versions": {
+        "eslint": "9.39.5",
+        "lizard": "1.17.31",
+        "semgrep": "1.188.0"
+      },
+      "scanner_deltas": {
+        "eslint": {
+          "available": true,
+          "introduced": [
+            {
+              "tool": "eslint",
+              "rule": "no-unused-vars",
+              "path": "sample.js",
+              "line": 1,
+              "severity": "warning",
+              "message": "'f' is defined but never used.",
+              "confidence": null,
+              "language": "javascript",
+              "category": "quality",
+              "column": 10,
+              "remediation": null,
+              "fix_available": false
+            }
+          ],
+          "resolved": [
+            {
+              "tool": "eslint",
+              "rule": "no-unused-vars",
+              "path": "sample.js",
+              "line": 1,
+              "severity": "warning",
+              "message": "'f' is defined but never used.",
+              "confidence": null,
+              "language": "javascript",
+              "category": "quality",
+              "column": 10,
+              "remediation": null,
+              "fix_available": false
+            },
+            {
+              "tool": "eslint",
+              "rule": "no-var",
+              "path": "sample.js",
+              "line": 1,
+              "severity": "warning",
+              "message": "Unexpected var, use let or const instead.",
+              "confidence": null,
+              "language": "javascript",
+              "category": "quality",
+              "column": 15,
+              "remediation": null,
+              "fix_available": true
+            }
+          ],
+          "remaining": 0
+        },
+        "semgrep": {
+          "available": true,
+          "introduced": [],
+          "resolved": [],
+          "remaining": 0
+        },
+        "lizard": {
+          "available": true,
+          "before": {
+            "maintainability_index": null,
+            "blocks": [
+              {
+                "name": "f ( )",
+                "line": 1,
+                "complexity": 1
+              }
+            ]
+          },
+          "after": {
+            "maintainability_index": null,
+            "blocks": [
+              {
+                "name": "f ( )",
+                "line": 1,
+                "complexity": 1
+              }
+            ]
+          },
+          "complexity_delta": 0,
+          "maintainability_delta": null
+        }
+      },
+      "elapsed_ms": 13853
+    },
+    {
+      "language": "typescript",
+      "detected_language": "typescript",
+      "candidate_syntax": true,
+      "expected_tool": "eslint",
+      "expected_rule": "@typescript-eslint/no-unused-vars",
+      "known_finding_detected": true,
+      "before_scanner_states": {
+        "eslint": "COMPLETED",
+        "lizard": "COMPLETED",
+        "semgrep": "COMPLETED"
+      },
+      "after_scanner_states": {
+        "eslint": "COMPLETED",
+        "lizard": "COMPLETED",
+        "semgrep": "COMPLETED"
+      },
+      "versions": {
+        "eslint": "9.39.5",
+        "lizard": "1.17.31",
+        "semgrep": "1.188.0"
+      },
+      "scanner_deltas": {
+        "eslint": {
+          "available": true,
+          "introduced": [],
+          "resolved": [
+            {
+              "tool": "eslint",
+              "rule": "@typescript-eslint/no-unused-vars",
+              "path": "sample.tsx",
+              "line": 1,
+              "severity": "warning",
+              "message": "'unused' is assigned a value but never used.",
+              "confidence": null,
+              "language": "typescript",
+              "category": "quality",
+              "column": 7,
+              "remediation": null,
+              "fix_available": false
+            }
+          ],
+          "remaining": 0
+        },
+        "semgrep": {
+          "available": true,
+          "introduced": [],
+          "resolved": [],
+          "remaining": 0
+        },
+        "lizard": {
+          "available": true,
+          "before": {
+            "maintainability_index": null,
+            "blocks": [
+              {
+                "name": "X",
+                "line": 1,
+                "complexity": 1
+              }
+            ]
+          },
+          "after": {
+            "maintainability_index": null,
+            "blocks": [
+              {
+                "name": "X",
+                "line": 1,
+                "complexity": 1
+              }
+            ]
+          },
+          "complexity_delta": 0,
+          "maintainability_delta": null
+        }
+      },
+      "elapsed_ms": 13519
+    },
+    {
+      "language": "java",
+      "detected_language": "java",
+      "candidate_syntax": true,
+      "expected_tool": "pmd",
+      "expected_rule": "UnusedLocalVariable",
+      "known_finding_detected": true,
+      "before_scanner_states": {
+        "pmd": "COMPLETED",
+        "lizard": "COMPLETED",
+        "semgrep": "COMPLETED"
+      },
+      "after_scanner_states": {
+        "pmd": "COMPLETED",
+        "lizard": "COMPLETED",
+        "semgrep": "COMPLETED"
+      },
+      "versions": {
+        "pmd": "7.18.0",
+        "lizard": "1.17.31",
+        "semgrep": "1.188.0"
+      },
+      "scanner_deltas": {
+        "pmd": {
+          "available": true,
+          "introduced": [],
+          "resolved": [
+            {
+              "tool": "pmd",
+              "rule": "UnusedLocalVariable",
+              "path": "Sample.java",
+              "line": 1,
+              "severity": "warning",
+              "message": "Avoid unused local variables such as 'count'.",
+              "confidence": null,
+              "language": "java",
+              "category": "quality",
+              "column": 30,
+              "remediation": null,
+              "fix_available": false
+            }
+          ],
+          "remaining": 0
+        },
+        "semgrep": {
+          "available": true,
+          "introduced": [],
+          "resolved": [],
+          "remaining": 0
+        },
+        "lizard": {
+          "available": true,
+          "before": {
+            "maintainability_index": null,
+            "blocks": [
+              {
+                "name": "Sample::f()",
+                "line": 1,
+                "complexity": 1
+              }
+            ]
+          },
+          "after": {
+            "maintainability_index": null,
+            "blocks": [
+              {
+                "name": "Sample::f()",
+                "line": 1,
+                "complexity": 1
+              }
+            ]
+          },
+          "complexity_delta": 0,
+          "maintainability_delta": null
+        }
+      },
+      "elapsed_ms": 17649
+    },
+    {
+      "language": "cpp",
+      "detected_language": "cpp",
+      "candidate_syntax": true,
+      "expected_tool": "cppcheck",
+      "expected_rule": "arrayIndexOutOfBounds",
+      "known_finding_detected": true,
+      "before_scanner_states": {
+        "cppcheck": "PARTIAL",
+        "lizard": "COMPLETED",
+        "semgrep": "COMPLETED"
+      },
+      "after_scanner_states": {
+        "cppcheck": "PARTIAL",
+        "lizard": "COMPLETED",
+        "semgrep": "COMPLETED"
+      },
+      "versions": {
+        "cppcheck": "2.18.0",
+        "lizard": "1.17.31",
+        "semgrep": "1.188.0"
+      },
+      "scanner_deltas": {
+        "cppcheck": {
+          "available": true,
+          "introduced": [
+            {
+              "tool": "cppcheck",
+              "rule": "constVariable",
+              "path": "sample.cpp",
+              "line": 1,
+              "severity": "style",
+              "message": "Variable 'a' can be declared as const array",
+              "confidence": null,
+              "language": "cpp",
+              "category": "quality",
+              "column": 14,
+              "remediation": null,
+              "fix_available": false
+            },
+            {
+              "tool": "cppcheck",
+              "rule": "checkersReport",
+              "path": "sample.cpp",
+              "line": 1,
+              "severity": "information",
+              "message": "Active checkers: 168/966 (use --checkers-report=<filename> to see details)",
+              "confidence": null,
+              "language": "cpp",
+              "category": "quality",
+              "column": null,
+              "remediation": null,
+              "fix_available": false
+            }
+          ],
+          "resolved": [
+            {
+              "tool": "cppcheck",
+              "rule": "arrayIndexOutOfBounds",
+              "path": "sample.cpp",
+              "line": 1,
+              "severity": "error",
+              "message": "Array 'a[2]' accessed at index 9, which is out of bounds.",
+              "confidence": null,
+              "language": "cpp",
+              "category": "quality",
+              "column": 34,
+              "remediation": null,
+              "fix_available": false
+            },
+            {
+              "tool": "cppcheck",
+              "rule": "constVariable",
+              "path": "sample.cpp",
+              "line": 1,
+              "severity": "style",
+              "message": "Variable 'a' can be declared as const array",
+              "confidence": null,
+              "language": "cpp",
+              "category": "quality",
+              "column": 14,
+              "remediation": null,
+              "fix_available": false
+            },
+            {
+              "tool": "cppcheck",
+              "rule": "checkersReport",
+              "path": "sample.cpp",
+              "line": 1,
+              "severity": "information",
+              "message": "Active checkers: 168/966 (use --checkers-report=<filename> to see details)",
+              "confidence": null,
+              "language": "cpp",
+              "category": "quality",
+              "column": null,
+              "remediation": null,
+              "fix_available": false
+            }
+          ],
+          "remaining": 0
+        },
+        "semgrep": {
+          "available": true,
+          "introduced": [],
+          "resolved": [],
+          "remaining": 0
+        },
+        "lizard": {
+          "available": true,
+          "before": {
+            "maintainability_index": null,
+            "blocks": [
+              {
+                "name": "f()",
+                "line": 1,
+                "complexity": 1
+              }
+            ]
+          },
+          "after": {
+            "maintainability_index": null,
+            "blocks": [
+              {
+                "name": "f()",
+                "line": 1,
+                "complexity": 1
+              }
+            ]
+          },
+          "complexity_delta": 0,
+          "maintainability_delta": null
+        }
+      },
+      "elapsed_ms": 14926
+    }
+  ]
+}

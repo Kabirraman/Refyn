@@ -2,12 +2,12 @@
 import {useEffect,useState,type FormEvent,type ReactNode} from "react";
 import {Activity,ArrowLeft,ArrowRight,ArrowUpRight,BookOpen,ChartNoAxesColumnIncreasing,ChevronRight,Command,Eye,EyeOff,FileText,GitBranch,GitPullRequest,LayoutDashboard,LogOut,Menu,Moon,Plus,Search,Settings2,ShieldCheck,Sun,X} from "lucide-react";
 import {Button} from "./ui/button";
-import {BenchmarkSummary,ImportRepository,ProjectTools,RunTools,request,useData,MODEL_PREFERENCE} from "./workspace-tools";
+import {BenchmarkSummary,StaticLanguageBenchmark,ImportRepository,ProjectTools,RunTools,request,useData,MODEL_PREFERENCE} from "./workspace-tools";
 
 type Repo={id:string;repository_url:string;commit_sha?:string;languages:string[];file_count:number;analysis_status?:string;updated_at?:string};
 type Job={id:string;status:string;stage:string;created_at:string;attempts:number;modernization?:boolean;repository_url?:string;error_code?:string};
 type Data={repositories:Repo[];activity:Job[];counts:{repositories:number;runs:number;verified:number;review:number}};
-type Config={operator:string;provider_configured:boolean;provider_model:string;default_provider_model:string;fallback_provider_model?:string;execution_backend:string;repository_approvals:string[];configured_allowlist:string[];limits:{bytes:number;files:number;lines:number}};
+type Config={operator:string;provider_configured:boolean;provider_model:string;default_provider_model:string;fallback_provider_model?:string;execution_backend:string;repository_approvals:string[];configured_allowlist:string[];limits:{bytes:number;clone_bytes?:number;files:number;lines:number;ai_context_bytes?:number};scanner_inventory?:{tools:Record<string,{status:string;version:string|null}>;languages:Record<string,{scanners:string[];runtime:boolean}>}};
 type Theme="dark"|"light";
 const links=[["overview","Overview",LayoutDashboard],["repositories","Repositories",BookOpen],["runs","Modernization Runs",GitPullRequest],["reports","Reports",FileText],["benchmarks","Benchmarks",ChartNoAxesColumnIncreasing],["settings","Settings",Settings2]] as const;
 const repoTabs=["Overview","Files","Analysis","Migration Plan","Code Changes","Verification","Activity"];
@@ -18,7 +18,7 @@ const date=(v?:string)=>v?new Date(v).toLocaleString(undefined,{month:"short",da
 
 function Logo(){return <span className="wordmark"><span className="brand-mark"><Command size={18}/></span>Refyn</span>}
 function Status({value}:{value:string}){
- const tone=["ANALYZED","COMPLETED","NO_CHANGES_REQUIRED","SANDBOX_VERIFIED","APPROVED","EXPORTED"].includes(value)?"completed":["FAILED","INTERRUPTED","REJECTED"].includes(value)?"failed":value==="CANCELLED"?"cancelled":["QUEUED","VERIFICATION_PENDING"].includes(value)?"pending":"running";
+ const tone=["ANALYZED","COMPLETED","STATIC_REVIEW_READY","NO_CHANGES_REQUIRED","SANDBOX_VERIFIED","APPROVED","EXPORTED"].includes(value)?"completed":["FAILED","INTERRUPTED","REJECTED"].includes(value)?"failed":value==="CANCELLED"?"cancelled":["QUEUED","VERIFICATION_PENDING"].includes(value)?"pending":"running";
  return <span className="badge" data-state={tone}><i aria-hidden="true"/>{value==="VERIFICATION_PENDING"?"Runtime verification pending":label(value)}</span>;
 }
 function Empty({title,detail}:{title:string;detail?:string}){return <div className="empty"><span className="empty-icon"><GitBranch size={17}/></span><strong>{title}</strong>{detail&&<p>{detail}</p>}</div>}
@@ -107,13 +107,20 @@ function Settings({config,api,worker,theme,toggle}:{config?:Config;api?:boolean;
  <section className="panel settings-section"><h2>Workspace</h2><dl><dt>Operator</dt><dd>{config?.operator??"Unavailable"}</dd><dt>Authentication</dt><dd>Operator session</dd><dt>Appearance</dt><dd><button onClick={toggle}>{label(theme)} theme · Change</button></dd></dl></section>
  <section className="panel settings-section"><h2>Service diagnostics</h2><dl><dt>API and database</dt><dd>{api===undefined?"Checking":api?"Ready":"Unavailable"}</dd><dt>Worker</dt><dd>{worker===undefined?"Checking":worker?"Available":"Offline"}</dd><dt>Gemini</dt><dd>{config?config.provider_configured?"Configured":"Key missing":"Unknown"}</dd><dt>Execution backend</dt><dd>{label(config?.execution_backend??"Unknown")}</dd></dl><p>Run <code>status.bat</code> for local diagnostics.</p></section>
  <section className="panel settings-section"><h2>Repository approvals</h2>{config?.repository_approvals.length?<ul>{config.repository_approvals.map(url=><li key={url}><code>{name(url)}</code></li>)}</ul>:<p>No operator approvals recorded.</p>}{!!config?.configured_allowlist.length&&<p>Configured allowlist: {config.configured_allowlist.join(", ")}</p>}<a href="#repositories">Manage imports <ArrowRight size={14}/></a></section>
+ <section className="panel settings-section"><h2>Scanner configuration</h2>
+ {config?.scanner_inventory?<><dl>{Object.entries(config.scanner_inventory.tools).map(([name,tool])=>
+ <div key={name}><dt>{name}</dt><dd>{label(tool.status)}{tool.version?" · "+tool.version:""}</dd></div>)}</dl>
+ <p>Open a repository analysis to see which scanners completed.</p>
+ {Object.values(config.scanner_inventory.tools).some(tool=>tool.status==="unavailable")&&<p>Run <code>setup.bat</code> to provision supported optional tools on Windows.</p>}</>:<p>Scanner inventory unavailable.</p>}</section>
+ <section className="panel settings-section"><h2>Repository limits</h2>
+ {config?.limits&&<dl><dt>Indexed files</dt><dd>{config.limits.files}</dd><dt>Indexed lines</dt><dd>{config.limits.lines.toLocaleString()}</dd><dt>Inventory bytes</dt><dd>{config.limits.bytes.toLocaleString()}</dd><dt>Clone bytes</dt><dd>{config.limits.clone_bytes?.toLocaleString()??"Unavailable"}</dd><dt>AI context bytes</dt><dd>{config.limits.ai_context_bytes?.toLocaleString()??"Unavailable"}</dd></dl>}</section>
  <section className="panel settings-section"><h2>Runtime verification</h2><p>Analysis consent permits static inspection. Runtime verification requires a reviewed bundle and an available runner.</p><p>Production export requires sandbox verification and revision approval.</p></section></div></>;
 }
 function ImportDialog({close,limits,done}:{close:()=>void;limits?:Config["limits"];done:(id:string)=>void}){
  const [dialog,setDialog]=useState<HTMLDialogElement|null>(null);
  useEffect(()=>{if(dialog&&!dialog.open)dialog.showModal();},[dialog]);
  return <dialog ref={setDialog} onCancel={close} aria-labelledby="import-title"><div className="dialog-header"><div><h2 id="import-title">Import a repository</h2><p>Clone a public GitHub repository for static analysis.</p></div><button aria-label="Close import" className="icon-button" onClick={close}><X size={17}/></button></div>
- {limits&&<p className="limit-note">Limits: {(limits.bytes/1048576).toLocaleString()} MiB, {limits.files} indexed files, {limits.lines.toLocaleString()} lines per file.</p>}<ImportRepository token="" done={done}/></dialog>;
+ {limits&&<p className="limit-note">Limits: {(limits.bytes/1048576).toLocaleString()} MiB, {limits.files} indexed files, {limits.lines.toLocaleString()} total indexed lines.</p>}<ImportRepository token="" done={done}/></dialog>;
 }
 export default function Console(){
  const [connected,setConnected]=useState(false),[authError,setAuthError]=useState(""),[busy,setBusy]=useState(false),[show,setShow]=useState(false);
@@ -156,7 +163,7 @@ export default function Console(){
  <div className="workspace-health"><Activity size={16}/><strong>Service status</strong><span>API {api===undefined?"checking":api?"ready":"unavailable"}</span><span>Worker {workerUp===undefined?"checking":workerUp?"available":"offline"}</span><a href="#settings">Diagnostics <ChevronRight size={14}/></a></div></>}
  {view==="repositories"&&(id?repo?<Repository key={repo.id} repo={repo} theme={theme}/>:data?<div className="panel"><Empty title="Repository still being registered"/></div>:<Loading/>:<><Heading title="Repositories" detail="Browse source snapshots and analysis status." action={importAction}/>{data?<Repositories items={data.repositories} filter/>:<Loading/>}</>)}
  {(view==="reports"||view==="runs")&&<><Heading title={id?(view==="reports"?"Revision report":"Modernization run"):(view==="reports"?"Reports":"Modernization runs")} detail={view==="reports"?"Review verification evidence and download approved revisions.":"Monitor agent execution and inspect candidate evidence."}/>{id?<RunTools key={route} id={id} token="" theme={theme} view={view==="reports"?"Report":undefined}/>:data?<Jobs jobs={data.activity} open={j=>{location.hash=view+"/"+j;}}/>:<Loading/>}</>}
- {view==="benchmarks"&&<><Heading title="Benchmarks" detail="Recorded evaluations of curated legacy Python fixtures."/><BenchmarkSummary token=""/></>}
+ {view==="benchmarks"&&<><Heading title="Benchmarks" detail="Recorded evaluations of curated legacy Python fixtures."/><BenchmarkSummary token=""/><StaticLanguageBenchmark token=""/></>}
  {view==="settings"&&<Settings config={config?.data} api={api} worker={workerUp} theme={theme} toggle={toggle}/>}
  {importing&&<ImportDialog close={()=>setImporting(false)} limits={config?.data?.limits} done={j=>{setImporting(false);setToast("Repository import queued.");location.hash="repositories/"+j;}}/>}
  {toast&&<div className="toast" role="status">{toast}<button className="icon-button" aria-label="Dismiss message" onClick={()=>setToast("")}><X size={16}/></button></div>}

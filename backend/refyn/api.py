@@ -277,6 +277,19 @@ def create_app(engine=None, accounts=None):
             filename="refyn-benchmark.json",
         )
 
+    @app.get("/api/v1/benchmarks/static-languages")
+    def static_language_benchmark(request: Request):
+        artifact = benchmark_artifact.with_name("multilanguage-static.json")
+        try:
+            return json.loads(artifact.read_text(encoding="utf8"))
+        except (OSError, ValueError):
+            return error(
+                request,
+                503,
+                "benchmark_unavailable",
+                "Static language benchmark unavailable",
+            )
+
     @app.get("/api/v1/workspace")
     def workspace_summary(request: Request):
         owner = request.state.owner
@@ -386,6 +399,7 @@ def create_app(engine=None, accounts=None):
     @app.get("/api/v1/workspace/settings")
     def workspace_settings(request: Request):
         from .repository import allowlist, repository_limits
+        from .scanner_inventory import scanner_inventory
 
         with engine.connect() as db:
             approved = (
@@ -409,6 +423,7 @@ def create_app(engine=None, accounts=None):
             "repository_approvals": approved,
             "configured_allowlist": sorted(allowlist()),
             "limits": repository_limits(),
+            "scanner_inventory": scanner_inventory(),
         }
 
     def owned(request):
