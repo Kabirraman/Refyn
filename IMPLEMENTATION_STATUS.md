@@ -345,3 +345,40 @@ Updated scanner comparison, Cppcheck coverage metadata and the multi-language st
 Revalidated the saved legacy-python-demo job in a read-only PostgreSQL transaction. Original SHA-256 ce1dacdc79a49cc0758d9ce0a531115ee93d274d924d86d1ff03e9ff27ecf54f, revision 1-32797a677ba9efc81647a7696a80c480b9eaa2345350ec961fb2d4dd0409af44, and frozen bundle SHA-256 42b28b1089755e1059f15e1f7864bc6b94cbfd8d265ff1a6c8751404e58ef498 matched the saved job and disk. A newly prepared 3,448-byte package matched the prior package byte for byte. The package decoder now rejects recognized credential and database paths before transfer. The new package and disabled review drafts stay in .refyn-local. The GitHub connector confirmed that the configured origin is public, and the dispatch requires a trusted private default branch. An actual approved review, private destination, and repository signing secret are required. Runtime, coverage, and verified ZIP remain pending. No live Gemini calls were made. The first complete run found a positive Actions fixture that included a dummy .env. The transfer guard correctly refused it. The signed transfer fixture now uses shareable artifacts and the separate export test retains its .env exclusion assertion. The corrected full rerun passed all 102 backend tests in 369.676 seconds. The 17 focused runner, receipt and benchmark tests and eight Edge tests passed. Strict Bandit, Ruff, frontend lint, TypeScript, the origin policy test and the production build passed.
 
 The exact saved revision measured eight original and five candidate Ruff findings in legacy_utils.py, with no newly introduced Bandit finding. The earlier 8-to-0 result was a separate cleanup replay. The disabled draft failed validation before DockerRunner construction. The offline benchmark matched all 22 candidate hashes, test hashes and static metrics and produced an 88-entry disabled review draft.
+
+
+## Finalization Part 4 - final local development release check (2026-12-09)
+
+Completed functionality and audit:
+- Re-read AGENTS.md, the original Refyn_SRS_v2.docx, the multi-language SRS addendum, existing release/security/benchmark documentation, requirements traceability, current implementation, local environment, saved benchmark evidence and Git history.
+- Final README now describes the actual five-language capability limits, Windows operation, authentication, architecture, benchmark evidence, security gates and remaining release boundaries. Updated the requirements matrix, benchmark methodology record, security review and release report.
+- No application code or dependency versions changed in this documentation/release pass. Existing original/candidate snapshots, frozen tests, active Supabase database, .env credentials and saved runtime packages were preserved. No Gemini requests or imported-source execution occurred.
+
+Files updated in this phase:
+- README.md
+- docs/REQUIREMENTS_TRACEABILITY.md
+- docs/BENCHMARKS.md
+- docs/SECURITY.md
+- docs/RELEASE_REPORT.md
+- IMPLEMENTATION_STATUS.md
+
+Actual checks:
+- Backend: 102 tests passed in 380.526 seconds under D:\Refyn\.venv\Scripts\python.exe with local loopback permission.
+- Ruff passed. Strict `python -m bandit -q -r backend` passed with no unsuppressed findings. `pip check` passed.
+- Frontend ESLint and TypeScript passed. The Next.js production build passed after a first restricted-shell run could not create a generated .next subdirectory.
+- `node --test tests/check-upstream.mjs`: 1 passed.
+- Browser smoke against the existing authenticated local application: six workspace sections, desktop/mobile widths 1280 and 375, and disconnect flow passed. No screenshot/video was created.
+- `setup.bat` completed dependency checks and Alembic migration on a separate disposable SQLite database. The actual read-only app probe confirmed API, frontend, worker, PostgreSQL connection and scanners ready; four owned projects were listed. `start.bat` recognized and reused the already-running services. They were not restarted or stopped.
+- Final deterministic benchmark replay compared 22 Ruff fixtures with the saved Part 3 output: source/candidate hashes and all static metrics matched exactly, 20.206 seconds, zero provider calls and zero tokens. All rows remain static_only; no runtime/held-out result is claimed. The final five-language scanner run detected five languages, with 28 completed and two partial checks.
+- A history scan, with matched secret values suppressed, found no Google API-key, GitHub-token, JWT-shaped service-key or private-key-header patterns. Tracked paths exclude local credentials, databases, environments and runtime artifacts. Existing untracked bandit-report.json was left unstaged and untouched.
+
+Current stage: final local development validation and documentation complete; feature scope frozen.
+Remaining tasks: commit the reviewed documentation, push feature/multilanguage-analysis, create/update a draft PR to main, and inspect the actual Actions runs for the pushed commit. Do not merge automatically.
+Exact next step: stage only the six listed documentation/status files, commit on feature/multilanguage-analysis, push the fast-forward branch, then record actual GitHub Actions results.
+
+Release boundaries/blockers:
+- The saved Python candidate still has no genuine sandbox baseline/candidate receipts, target-runtime coverage, held-out result, approval or verified ZIP. Simulated receipt tests are contract tests only.
+- The configured repository is public; saved-revision Actions execution is conditional on a private repository. No visibility change was made. Docker images/runner have not been built or run locally.
+- No disposable PostgreSQL integration/restore run, live Gemini request, deployment smoke or production recovery exercise was performed. Live PostgreSQL readiness alone does not close those requirements.
+- An initial restricted-shell benchmark attempt could not write compileall bytecode and produced host_compilation_failed. The correctly permitted rerun reproduced the saved hashes and scanner deltas; the initial attempt was preserved separately and not counted.
+- The already-running user's services were kept intact. No destructive cleanup, clipboard operation, live AI call, screenshot, video, merge or credential disclosure occurred.

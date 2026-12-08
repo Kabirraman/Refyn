@@ -69,3 +69,55 @@ Finalization Part 3 prepared an exact 3,448-byte private verification package fo
 A fresh scan of the exact saved legacy_utils.py revision recorded Ruff 8 to 5 and zero newly introduced Bandit findings. Ruff, Bandit and Radon completed on both snapshots. The earlier Ruff 8-to-0 measurement came from a separate cleanup replay. The new disabled draft failed closed before the runner was constructed.
 
 Part 3 regression checks passed for 102 backend tests, 17 focused tests and eight Edge tests, plus Ruff, strict Bandit, frontend lint, TypeScript, the upstream policy test and the production build. The signed receipt and verified ZIP success paths in tests use simulated evidence.
+
+
+## Finalization Part 4 - local release audit (2026-12-09)
+
+### Decision
+
+Refyn is ready for local development, static analysis and reviewable candidate workflows on the validated Windows machine. It is not production-ready. The saved Python candidate remains `VERIFICATION_PENDING`; there is no genuine target-runtime receipt, branch coverage result, held-out result, revision approval or verified ZIP for that candidate.
+
+### Final evidence
+
+| Check | Outcome |
+|---|---|
+| Backend | 102 tests passed in 380.526 seconds using the existing Python 3.13.3 virtual environment and local-loopback permissions. |
+| Ruff / Bandit / dependencies | Ruff passed; strict `python -m bandit -q -r backend` passed with no unsuppressed findings; `pip check` found no broken requirements. |
+| Frontend | ESLint and TypeScript passed. Next.js production build passed after the restricted-shell attempt hit a generated `.next` write permission failure. |
+| Node policy test | 1 test passed. |
+| Live browser | Authenticated live UI smoke passed on six workspace sections at 375px and 1280px, then disconnected to login. No screenshots or videos were captured. |
+| Windows local | `setup.bat` applied Alembic migrations to isolated SQLite. The configured API, frontend, worker, PostgreSQL connection and scanner inventory reported ready. Four owned project rows were read without mutation. `start.bat` recognized the existing services and reused them. Existing services were not restarted or stopped. |
+| Python benchmark | Zero-budget run matched all 22 source/candidate hashes and static metrics in the prior Part 3 replay. Runtime mode stayed pending; every row is static_only; 20.206 seconds; zero API requests and tokens. |
+| Five-language scanner benchmark | All five languages detected, 28 checks completed and two Cppcheck checks partial without build context. Static evidence only. |
+| Git hygiene | No active `.env`, local database, virtual environment, workspace or runtime package is tracked. A credential-pattern scan of Git history printed no values and found no examined key/token formats. Pre-existing untracked `bandit-report.json` was preserved and excluded from changes. |
+
+The first zero-request benchmark attempt ran in the restricted shell and returned `host_compilation_failed` because compileall could not write temporary bytecode. That attempt was not counted as benchmark evidence. The rerun with required local filesystem permissions matched the preserved Part 3 candidate hashes and scanner metrics. The published benchmark results were not overwritten. No Gemini API call occurred.
+
+The configured Supabase/PostgreSQL service was reachable for read-only readiness checks. A disposable PostgreSQL migration, queue concurrency, backup and restoration integration run was not performed. SQLite setup and migration tests passed.
+
+### Five-language capability
+
+| Language | Parsing and symbols | Static/security/complexity | Candidate scope | Runtime and source export |
+|---|---|---|---|---|
+| Python | Tree-sitter and Python AST; fixture-tested | Ruff, Bandit and Radon | Full structured plan and candidate path; safe Ruff cleanup; exact-base validated edits | Restricted Python runner protocol exists; saved candidate has no real receipt and cannot be approved/exported yet |
+| JavaScript / JSX | Tree-sitter fixtures pass | ESLint, Semgrep, Lizard | Contextual static-review candidate; human review | Unsupported |
+| TypeScript / TSX | Tree-sitter TS/TSX fixtures pass | ESLint/TypeScript ESLint, Semgrep, Lizard | Contextual static-review candidate; human review | Unsupported |
+| Java | Tree-sitter fixture pass | PMD, Semgrep, Lizard | Contextual static-review candidate; human review | Unsupported |
+| C++ | Tree-sitter fixtures pass; ambiguous `.h` excluded | Cppcheck/Semgrep and Lizard; Cppcheck partial without build context | Contextual static-review candidate; human review | Unsupported |
+
+No multi-language runtime or verified source export is claimed. Static syntax, compilation and scanner results do not demonstrate behavior preservation.
+
+### GitHub and external checks
+
+The most recent pushed base commit had successful `Backend checks` and `Console and database checks`. This final documentation commit has not yet been pushed at report creation; its hosted checks are pending until the branch push. The saved-revision runtime workflow requires a private default-branch repository. The configured `Kabirraman/Refyn` repository is public, so it cannot run that saved candidate workflow without an operator-approved change to the repository execution boundary. No visibility change or merge was made.
+
+### Remaining release blockers and external limitations
+
+- **Runtime/export:** exact saved candidate needs reviewed, genuine Python 3.10 baseline and Python 3.12 candidate execution, branch coverage, held-out tests, signed evidence, revision approval and then the verified ZIP.
+- **Container/Actions:** local Docker is unavailable. Runner images, container limits and Actions container execution have not been tested for this final revision.
+- **Provider:** direct and hybrid benchmark arms were quota-blocked in the saved report. This audit made zero Gemini calls.
+- **Database/deployment:** no disposable PostgreSQL integration/restore exercise, production TLS/secret provisioning, host capacity check or deployment smoke was performed.
+
+No confirmed release-blocking application defect was found by the final local tests. Production release gates that require external execution remain open. The local development readiness statement does not imply production readiness.
+
+Exact local commands remain `setup.bat` and `start.bat`; the validated live console is `http://localhost:3000`. See the [requirements matrix](REQUIREMENTS_TRACEABILITY.md), [runtime handoff](RUNTIME_RELEASE.md), [benchmark report](BENCHMARKS.md) and [implementation status](../IMPLEMENTATION_STATUS.md).
