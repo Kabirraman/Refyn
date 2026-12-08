@@ -47,6 +47,12 @@ RESUMABLE_STAGES = {
     "transformation_agent": ("transform", None),
 }
 
+PATCH_ERRORS = {
+    "invalid_patch_target": "An edit did not uniquely match the planned file. No revision was created for this attempt.",
+    "overlapping_patch_edits": "Two edits overlap on the same source range. No revision was created for this attempt.",
+    "candidate_contains_sensitive_change": "A proposed edit involved security-sensitive code. Review the migration plan before changing this file manually.",
+}
+
 
 def resume_checkpoint(history, error_code):
     if (
@@ -324,7 +330,8 @@ def install(app, engine, error):
             "error_code": row.error_code,
             "resumable": row.status == "FAILED"
             and resume_checkpoint(row.checkpoints, row.error_code) is not None,
-            "error_message": PROVIDER_MESSAGES.get(row.error_code),
+            "error_message": PROVIDER_MESSAGES.get(row.error_code)
+            or PATCH_ERRORS.get(row.error_code),
             "message": "Analysis completed. No applicable modernization changes were identified."
             if row.status == "NO_CHANGES_REQUIRED"
             else None,

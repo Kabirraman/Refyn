@@ -33,6 +33,14 @@ from .verification import (
 from .runners import VerificationPending
 
 
+SENSITIVE_SOURCE = re.compile(
+    r"authenticat|authoriz|password|passwd|bcrypt|argon2|\blogin\b|"
+    r"\bsign[_-]?in\b|credential|jwt|session|access[_-]?control|"
+    r"\btoken\b|database|\bsql\b|sequelize|mongoose|prisma",
+    re.IGNORECASE,
+)
+
+
 class Runner(Protocol):
     """A trusted isolated runner runs existing and generated tests together. No host fallback."""
 
@@ -680,11 +688,6 @@ class Workflow:
             r["evidence_id"]: r for r in state.get("recommendations", [])
         }
         reviews = {}
-        sensitive = re.compile(
-            r"authenticat|authoriz|password|passwd|bcrypt|argon2|\blogin\b|"
-            r"\bsign[_-]?in\b|credential|jwt|session|access[_-]?control",
-            re.IGNORECASE,
-        )
         for task in state["plan"]:
             path = task["path"]
             reasons = []
@@ -697,7 +700,7 @@ class Workflow:
                 for ref in task["references"]
             ):
                 reasons.append("A referenced analysis recommendation is high risk.")
-            if sensitive.search(path + "\n" + self.original[path].decode()):
+            if SENSITIVE_SOURCE.search(path + "\n" + self.original[path].decode()):
                 reasons.append(
                     "The file contains authentication or credential indicators."
                 )
@@ -773,14 +776,24 @@ class Workflow:
                     Patch,
                 )
                 text = fixed.decode()
+                spans = []
                 for edit in out.edits:
+                    start = text.find(edit.before)
                     if (
                         edit.path != path
                         or path not in self.allowed
-                        or text.count(edit.before) != 1
+                        or start < 0
+                        or text.find(edit.before, start + 1) >= 0
                     ):
                         raise WorkflowError("invalid_patch_target")
-                    text = text.replace(edit.before, edit.after, 1)
+                    if self.multilanguage and SENSITIVE_SOURCE.search(edit.after):
+                        raise WorkflowError("candidate_contains_sensitive_change")
+                    spans.append((start, start + len(edit.before), edit.after))
+                spans.sort()
+                if any(left[1] > right[0] for left, right in zip(spans, spans[1:])):
+                    raise WorkflowError("overlapping_patch_edits")
+                for start, end, replacement in reversed(spans):
+                    text = text[:start] + replacement + text[end:]
                 fixed = text.encode()
             if len(fixed) > len(self.original[path]) + 32768:
                 raise WorkflowError("patch_size_limit")

@@ -230,3 +230,21 @@ class MultilanguageWorkflowTests(unittest.TestCase):
             self.assertEqual(candidate["lib/format.js"], SOURCES["lib/format.js"])
             self.assertNotEqual(candidate["lib/format.ts"], SOURCES["lib/format.ts"])
             self.assertEqual(snapshot_digest(candidate), outcome["candidate"])
+
+    def test_overlapping_patch_cannot_create_a_revision(self):
+        class OverlapProvider(ContractProvider):
+            def ask(self, role, prompt, data, schema):
+                if role == "transformer":
+                    path = data["path"]
+                    return Patch(
+                        edits=[
+                            Edit(path=path, before="return (1)", after="return 1"),
+                            Edit(path=path, before="(1)", after="2"),
+                        ]
+                    )
+                return super().ask(role, prompt, data, schema)
+
+        with TemporaryDirectory() as directory:
+            outcome = self.run_workflow(directory, OverlapProvider(), Mock())
+            self.assertEqual(outcome["errors"], ["overlapping_patch_edits"])
+            self.assertFalse((Path(directory) / "candidate-1").exists())
